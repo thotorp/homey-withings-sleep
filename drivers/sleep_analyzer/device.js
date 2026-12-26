@@ -11,6 +11,7 @@ const {
   shouldPoll,
   shouldForceResubscribe,
   summariseLastNight,
+  summaryOwnsTiles,
   formatDuration
 } = require('../../lib/bed-state');
 const { toMillis, isDeliveryBroken, deliveryCheckWorthwhile } = require('../../lib/session-age');
@@ -538,6 +539,13 @@ class SleepAnalyzerDevice extends Homey.Device {
     }
 
     if (night.endMs < newerThanMs) {
+      // The night already on display is still being revised by Withings for a
+      // while after it first appears, so the hourly sweep refreshes its figures
+      // here. Metrics only: bedtime, the Flow card and the announce stay put.
+      if (night.endMs === this._summarySeenMs) {
+        await this._writeMetrics(night.metrics);
+      }
+
       // Hit every hour by the sweep once a night is on display, and after a
       // bed-out until Withings scores it. Neither is worth a line each time.
       this._logRepeating(
@@ -627,6 +635,20 @@ class SleepAnalyzerDevice extends Homey.Device {
       // next delivery this pipe owes is tonight's bed-in.
       await this.renewSubscriptions().catch(err =>
         this.error('Renewal after a missed bed-out failed:', err.message));
+    }
+
+    // Out of bed, bedtime should be the start of the night that just ended, as
+    // Withings scored it. A bed-in during the night has overwritten it with the
+    // return to bed, so a 6 h 42 min night could show a bedtime 3 h 40 min
+    // before its wake-up time. Written here, after any reconciliation above, so
+    // the state it reads is the corrected one.
+    if (summaryOwnsTiles({
+      inBed: this.getCapabilityValue('withings_in_bed'),
+      endMs: night.endMs,
+      stateSinceMs: since
+    })) {
+      await this.setCapabilityValue('withings_bedtime', this._formatClock(night.startMs)).catch(this.error);
+      await this.setCapabilityValue('withings_wakeup_time', this._formatClock(night.endMs)).catch(this.error);
     }
   }
 
