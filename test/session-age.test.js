@@ -239,6 +239,18 @@ test('a subscription that has never once delivered is still caught', () => {
   }), true);
 });
 
+test('a morning report is still seen by a renewal that runs hours later', () => {
+  // The night that went unseen: the mat reported at wake-up and the next
+  // six-hourly renewal came too late for a six-hour window. A day covers it.
+  const now = BROKEN_NIGHT.nowMs;
+  assert.strictEqual(isDeliveryBroken({
+    reportedAtMs: now - 10 * HOUR,
+    lastEventMs: now - 10 * HOUR - 16 * HOUR,
+    bedOccupied: false,
+    nowMs: now
+  }), true);
+});
+
 test('a freshly paired device is given time before it is accused', () => {
   const now = BROKEN_NIGHT.nowMs;
   assert.strictEqual(isDeliveryBroken({
