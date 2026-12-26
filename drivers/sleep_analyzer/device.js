@@ -12,6 +12,7 @@ const {
   shouldForceResubscribe,
   summariseLastNight,
   summaryOwnsTiles,
+  countsAsNight,
   formatDuration
 } = require('../../lib/bed-state');
 const { toMillis, isDeliveryBroken, deliveryCheckWorthwhile } = require('../../lib/session-age');
@@ -466,7 +467,8 @@ class SleepAnalyzerDevice extends Homey.Device {
    */
   async _sweepForNewNight() {
     try {
-      await this._backfillLastNight({ announce: true, newerThanMs: (this._summarySeenMs || 0) + 1 });
+      const seenMs = this._summarySeenMs || Number(this.getStoreValue('summarySeenMs')) || 0;
+      await this._backfillLastNight({ announce: true, newerThanMs: seenMs + 1 });
     } catch (err) {
       this.error('Hourly summary sweep failed:', err.message);
     }
@@ -556,7 +558,10 @@ class SleepAnalyzerDevice extends Homey.Device {
       return;
     }
 
+    // Stored as well, so that a restart whose first fetch fails does not let the
+    // hourly sweep announce an old night as a new one.
     this._summarySeenMs = night.endMs;
+    await this.setStoreValue('summarySeenMs', night.endMs).catch(this.error);
 
     // Never overwrite a value this session already learned from a live event;
     // that one is newer than anything a summary can offer.
@@ -568,7 +573,11 @@ class SleepAnalyzerDevice extends Homey.Device {
       await this.setCapabilityValue('withings_wakeup_time', this._formatClock(night.endMs)).catch(this.error);
     }
 
-    if (announce || !this.getCapabilityValue('withings_last_sleep_duration')) {
+    // A value below the shortest night is a brief stay an earlier version wrote
+    // over the night, so it is as good as blank. What Withings itself has scored
+    // is shown whatever its length.
+    const shown = this.getCapabilityValue('withings_last_sleep_duration');
+    if (announce || !shown || !countsAsNight(shown, this.getSetting('min_night_minutes'))) {
       await this.setCapabilityValue('withings_last_sleep_duration', night.minutes).catch(this.error);
       await this.setCapabilityValue('withings_last_sleep_text', formatDuration(night.minutes, this._durationUnits)).catch(this.error);
     }
@@ -642,6 +651,10 @@ class SleepAnalyzerDevice extends Homey.Device {
     // return to bed, so a 6 h 42 min night could show a bedtime 3 h 40 min
     // before its wake-up time. Written here, after any reconciliation above, so
     // the state it reads is the corrected one.
+    //
+    // The duration follows for the same reason. A night slept in stretches too
+    // short to count leaves the previous night on the tile, and this may be the
+    // only pass that sees the new one: it is marked as seen above.
     if (summaryOwnsTiles({
       inBed: this.getCapabilityValue('withings_in_bed'),
       endMs: night.endMs,
@@ -649,6 +662,8 @@ class SleepAnalyzerDevice extends Homey.Device {
     })) {
       await this.setCapabilityValue('withings_bedtime', this._formatClock(night.startMs)).catch(this.error);
       await this.setCapabilityValue('withings_wakeup_time', this._formatClock(night.endMs)).catch(this.error);
+      await this.setCapabilityValue('withings_last_sleep_duration', night.minutes).catch(this.error);
+      await this.setCapabilityValue('withings_last_sleep_text', formatDuration(night.minutes, this._durationUnits)).catch(this.error);
     }
   }
 
@@ -710,9 +725,17 @@ class SleepAnalyzerDevice extends Homey.Device {
       // Withings has not scored the night yet; go looking for it shortly.
       this._scheduleSummaryChase(eventMs);
 
-      await this.setCapabilityValue('withings_last_sleep_duration', minutes).catch(this.error);
-      await this.setCapabilityValue('withings_last_sleep_text', formatDuration(minutes, this._durationUnits)).catch(this.error);
-      this.log(`Completed bed session: ${minutes} min`);
+      // A few minutes on the edge of the bed is a stay, not a night. The state,
+      // the clock times and the Flows still follow it; only the last-night tile
+      // is left alone, and a real night this rule misjudges is put right when
+      // Withings scores it.
+      if (countsAsNight(minutes, this.getSetting('min_night_minutes'))) {
+        await this.setCapabilityValue('withings_last_sleep_duration', minutes).catch(this.error);
+        await this.setCapabilityValue('withings_last_sleep_text', formatDuration(minutes, this._durationUnits)).catch(this.error);
+        this.log(`Completed bed session: ${minutes} min`);
+      } else {
+        this.log(`Completed bed session: ${minutes} min, too short to count as a night.`);
+      }
     }
 
     await this.setStoreValue('stateSince', eventMs).catch(this.error);

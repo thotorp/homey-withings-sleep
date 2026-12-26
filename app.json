@@ -1,6 +1,6 @@
 {
   "id": "com.thomastorp.withings-sleep",
-  "version": "1.8.8",
+  "version": "1.8.9",
   "compatibility": ">=12.2.0",
   "sdk": 3,
   "platforms": [
@@ -1832,6 +1832,59 @@
             "pl": "s",
             "ko": "초",
             "ar": "ث"
+          }
+        },
+        {
+          "id": "min_night_minutes",
+          "type": "number",
+          "label": {
+            "en": "Shortest stay that counts as a night",
+            "no": "Korteste opphold som teller som en natt",
+            "nl": "Kortste verblijf dat als nacht telt",
+            "de": "Kürzester Aufenthalt, der als Nacht zählt",
+            "fr": "Durée minimale pour compter comme une nuit",
+            "it": "Permanenza minima che conta come notte",
+            "sv": "Kortaste vistelse som räknas som en natt",
+            "es": "Estancia mínima que cuenta como noche",
+            "da": "Korteste ophold, der tæller som en nat",
+            "ru": "Минимальное время в кровати, которое считается ночью",
+            "pl": "Najkrótszy pobyt liczony jako noc",
+            "ko": "밤으로 간주할 최소 시간",
+            "ar": "أقصر مدة تُحتسب ليلة"
+          },
+          "hint": {
+            "en": "A shorter stay in bed does not replace Last night in bed. Bed presence, bedtime, wake-up time and Flows still react to every stay. A sleep session scored by Withings always counts, whatever its length. Set to 0 to turn this off, so every stay counts.",
+            "no": "Et kortere opphold i sengen erstatter ikke Siste natt i sengen. Sengetilstedeværelse, leggetid, tidspunktet du stod opp og Flows reagerer fortsatt på hvert opphold. En søvnøkt Withings har scoret, teller alltid, uansett lengde. Sett til 0 for å slå dette av, slik at alle opphold teller.",
+            "nl": "Een korter verblijf in bed vervangt Afgelopen nacht in bed niet. Aanwezigheid in bed, bedtijd, opstaantijd en Flows reageren nog steeds op elk verblijf. Een slaapsessie die Withings heeft beoordeeld telt altijd, ongeacht de lengte. Stel dit in op 0 om het uit te schakelen, zodat elk verblijf telt.",
+            "de": "Ein kürzerer Aufenthalt im Bett ersetzt Letzte Nacht im Bett nicht. Bettbelegung, Schlafenszeit, Aufstehzeit und Flows reagieren weiterhin auf jeden Aufenthalt. Eine von Withings bewertete Schlafaufzeichnung zählt immer, egal wie lang sie ist. Mit 0 wird dies ausgeschaltet, sodass jeder Aufenthalt zählt.",
+            "fr": "Un passage plus court au lit ne remplace pas Dernière nuit au lit. La présence au lit, l'heure du coucher, l'heure du lever et les Flows réagissent toujours à chaque passage. Une session de sommeil évaluée par Withings compte toujours, quelle que soit sa durée. Mettez 0 pour désactiver ce filtre et compter chaque passage.",
+            "it": "Una permanenza più breve non sostituisce Ultima notte a letto. Presenza a letto, ora di coricarsi, ora del risveglio e Flow reagiscono comunque a ogni permanenza. Una sessione di sonno valutata da Withings conta sempre, qualunque sia la durata. Imposta 0 per disattivare il filtro e contare ogni permanenza.",
+            "sv": "En kortare vistelse i sängen ersätter inte Senaste natten i sängen. Närvaro i sängen, läggdags, uppvakning och Flows reagerar fortfarande på varje vistelse. En sömnsession som Withings har poängsatt räknas alltid, oavsett längd. Ange 0 för att stänga av detta så att varje vistelse räknas.",
+            "es": "Una estancia más corta no sustituye a Última noche en la cama. La presencia en la cama, la hora de acostarse, la de levantarse y los Flows siguen reaccionando a cada estancia. Una sesión de sueño puntuada por Withings cuenta siempre, dure lo que dure. Ajústalo a 0 para desactivarlo y que cuente cualquier estancia.",
+            "da": "Et kortere ophold i sengen erstatter ikke Sidste nat i seng. Tilstedeværelse i sengen, sengetid, opvågning og Flows reagerer stadig på hvert ophold. En søvnperiode, som Withings har bedømt, tæller altid, uanset længden. Sæt til 0 for at slå det fra, så alle ophold tæller.",
+            "ru": "Более короткое пребывание в кровати не заменяет значение «Время в постели прошлой ночью». Присутствие в кровати, время отхода ко сну, время подъёма и Flow по-прежнему реагируют на каждое пребывание. Сеанс сна, оценённый Withings, учитывается всегда, независимо от длительности. Значение 0 отключает фильтр, и учитывается любое пребывание.",
+            "pl": "Krótszy pobyt w łóżku nie zastępuje wartości Ostatnia noc w łóżku. Obecność w łóżku, godzina pójścia spać, godzina wstania i Flow nadal reagują na każdy pobyt. Sesja snu oceniona przez Withings liczy się zawsze, niezależnie od długości. Ustaw 0, aby to wyłączyć i liczyć każdy pobyt.",
+            "ko": "이보다 짧게 침대에 있던 시간은 「어젯밤 침대에 있던 시간」을 바꾸지 않아요. 침대 재실, 취침 시간, 기상 시간, Flow는 짧은 시간에도 그대로 반응해요. Withings가 점수를 계산한 수면은 길이와 관계없이 항상 반영돼요. 0으로 설정하면 이 기능이 꺼지고 모든 시간이 반영돼요.",
+            "ar": "المدة الأقصر في السرير لا تحل محل «الليلة الماضية في السرير». يظل وجودك في السرير ووقت النوم ووقت الاستيقاظ وFlow تستجيب لكل فترة تقضيها في السرير. أما جلسة النوم التي قيّمتها Withings فتُحتسب دائماً مهما كانت مدتها. اضبط القيمة على 0 لإيقاف ذلك بحيث تُحتسب كل فترة تقضيها في السرير."
+          },
+          "value": 180,
+          "min": 0,
+          "max": 360,
+          "step": 5,
+          "units": {
+            "en": "min",
+            "no": "min",
+            "nl": "min",
+            "de": "min",
+            "fr": "min",
+            "it": "min",
+            "sv": "min",
+            "es": "min",
+            "da": "min",
+            "ru": "мин",
+            "pl": "min",
+            "ko": "분",
+            "ar": "د"
           }
         },
         {
