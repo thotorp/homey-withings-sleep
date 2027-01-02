@@ -1024,6 +1024,43 @@
       {
         "id": "withings_bed_in",
         "title": {
+          "en": "Someone gets into bed: goes to bed, go to bed, lies down, bedtime, in bed",
+          "no": "Noen legger seg i sengen: går til sengs, legger meg, går i seng, legge seg, leggetid, i senga",
+          "nl": "Iemand stapt in bed: gaat naar bed, gaat liggen, bedtijd",
+          "de": "Jemand legt sich ins Bett: ins Bett gehen, geht ins Bett, Schlafenszeit, hinlegen, im Bett",
+          "fr": "Quelqu'un se couche : heure du coucher, aller au lit, se coucher, va au lit",
+          "it": "Qualcuno va a letto: ora di coricarsi, andare a letto, si corica, si sdraia",
+          "sv": "Någon går och lägger sig: går till sängs, går i säng, lägga sig, i sängen, läggdags",
+          "es": "Alguien se acuesta: hora de acostarse, ir a la cama, va a la cama, en la cama",
+          "da": "Nogen går i seng: lægger sig, går til ro, lægge sig, i sengen, sengetid",
+          "ru": "Кто-то ложится в постель: ложится спать, лечь спать, идёт спать, в постели, в кровати, отбой",
+          "pl": "Ktoś kładzie się do łóżka: iść do łóżka, położyć się, idzie spać, pora snu, w łóżku",
+          "ko": "누군가 침대에 누웠을 때: 침대에 들어감, 침대에 누움, 잠자리에 듦, 눕기, 취침",
+          "ar": "شخص يدخل السرير: الذهاب إلى السرير، يذهب إلى النوم، في السرير، وقت النوم، يستلقي"
+        },
+        "hint": {
+          "en": "Starts when the notification from the mat reaches Homey, which can take a few minutes. It also starts when a button or a Flow changes the status to \"In bed\". It does not start when the app corrects the status by itself.",
+          "no": "Starter når varselet fra matten når Homey, og det kan ta noen minutter. Starter også når en knapp eller en Flow endrer statusen til «I sengen». Starter ikke når appen retter statusen selv.",
+          "nl": "Start wanneer de melding van de mat Homey bereikt, wat een paar minuten kan duren. Start ook wanneer een knop of een Flow de status op \"In bed\" zet. Start niet wanneer de app de status zelf corrigeert.",
+          "de": "Startet, wenn die Meldung der Matte Homey erreicht, was einige Minuten dauern kann. Startet auch, wenn eine Taste oder ein Flow den Status auf „Im Bett“ ändert. Startet nicht, wenn die App den Status selbst korrigiert.",
+          "fr": "Se lance quand la notification du tapis arrive à Homey, ce qui peut prendre quelques minutes. Se lance aussi quand un bouton ou un Flow passe l'état à « Au lit ». Ne se lance pas quand l'app corrige l'état elle-même.",
+          "it": "Si avvia quando la notifica del materassino arriva a Homey, il che può richiedere alcuni minuti. Si avvia anche quando un pulsante o un Flow cambia lo stato in \"A letto\". Non si avvia quando è l'app a correggere lo stato.",
+          "sv": "Startar när notisen från mattan når Homey, vilket kan ta några minuter. Startar också när en knapp eller ett Flow ändrar statusen till ”I sängen”. Startar inte när appen själv rättar statusen.",
+          "es": "Se inicia cuando la notificación del sensor llega a Homey, lo que puede tardar unos minutos. También se inicia cuando un botón o un Flow cambia el estado a «En la cama». No se inicia cuando la app corrige el estado por su cuenta.",
+          "da": "Starter, når notifikationen fra måtten når Homey, hvilket kan tage et par minutter. Starter også, når en knap eller et Flow ændrer statussen til \"I seng\". Starter ikke, når appen selv retter statussen.",
+          "ru": "Запускается, когда уведомление от датчика доходит до Homey, что может занять несколько минут. Запускается и тогда, когда кнопка или Flow меняет статус на «В постели». Не запускается, когда приложение само исправляет статус.",
+          "pl": "Uruchamia się, gdy powiadomienie z maty dotrze do Homey, co może potrwać kilka minut. Uruchamia się też, gdy przycisk lub Flow zmieni stan na „W łóżku”. Nie uruchamia się, gdy aplikacja sama poprawia stan.",
+          "ko": "매트의 알림이 Homey에 도착하면 시작돼요. 몇 분 걸릴 수 있어요. 버튼이나 Flow로 상태를 「침대에 있음」으로 바꿔도 시작돼요. 앱이 스스로 상태를 바로잡을 때는 시작되지 않아요.",
+          "ar": "يبدأ عندما يصل إشعار الحصيرة إلى Homey، وقد يستغرق ذلك بضع دقائق. ويبدأ أيضاً عندما يغيّر زر أو Flow الحالة إلى «في السرير». لا يبدأ عندما يصحح التطبيق الحالة بنفسه."
+        },
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=sleep_analyzer"
+          }
+        ],
+        "titleFormatted": {
           "en": "Someone gets into bed",
           "no": "Noen legger seg i sengen",
           "nl": "Iemand stapt in bed",
@@ -1037,6 +1074,39 @@
           "pl": "Ktoś kładzie się do łóżka",
           "ko": "누군가 침대에 누웠을 때",
           "ar": "شخص يدخل السرير"
+        }
+      },
+      {
+        "id": "withings_bed_out",
+        "title": {
+          "en": "Someone gets out of bed: leaves the bed, wake-up time, wakes up, gets up, get up",
+          "no": "Noen står opp av sengen: går ut av sengen, forlater sengen, ute av sengen, ute av senga, stå opp, våkner",
+          "nl": "Iemand stapt uit bed: verlaat het bed, wordt wakker, staat op, opstaan",
+          "de": "Jemand steht aus dem Bett auf: verlässt das Bett, nicht im Bett, Aufstehzeit, aufstehen, steht auf, aufwachen",
+          "fr": "Quelqu'un se lève : heure du lever, quitte le lit, hors du lit, sort du lit, se réveille, se lever",
+          "it": "Qualcuno si alza dal letto: ora del risveglio, fuori dal letto, lascia il letto, si sveglia, alzarsi",
+          "sv": "Någon går upp ur sängen: utanför sängen, lämnar sängen, stiger upp, vaknar",
+          "es": "Alguien se levanta de la cama: fuera de la cama, sale de la cama, deja la cama, se despierta, levantarse",
+          "da": "Nogen står ud af sengen: forlader sengen, ude af sengen, opvågning, står op, stå op, vågner",
+          "ru": "Кто-то встаёт с постели: встаёт с кровати, покидает кровать, вне постели, просыпается, встать, подъём",
+          "pl": "Ktoś wstaje z łóżka: opuszcza łóżko, poza łóżkiem, wstawanie, budzi się, pobudka, wstać",
+          "ko": "누군가 침대에서 일어났을 때: 침대에서 나옴, 침대 밖, 일어나기, 일어남, 기상",
+          "ar": "شخص ينهض من السرير: يغادر السرير، خارج السرير، الاستيقاظ، النهوض، يستيقظ"
+        },
+        "hint": {
+          "en": "Also starts for a trip out of bed at night, so add a time if it is meant for the morning. The notification can take a few minutes. If it never arrives, the app corrects the status without starting this card, and \"An out-of-bed event went missing\" starts instead.",
+          "no": "Starter også ved en tur ut av sengen om natten, så legg til et klokkeslett hvis det gjelder morgenen. Varselet kan ta noen minutter. Kommer det aldri, retter appen statusen uten å starte dette kortet, og da starter «En oppstigning kom aldri fram» i stedet.",
+          "nl": "Start ook als iemand 's nachts even uit bed gaat, dus voeg een tijd toe als het voor de ochtend bedoeld is. De melding kan een paar minuten duren. Komt die nooit aan, dan corrigeert de app de status zonder deze kaart te starten en start \"Een uit-bed-melding is nooit aangekomen\".",
+          "de": "Startet auch, wenn nachts jemand kurz aufsteht. Füge eine Uhrzeit hinzu, wenn es um den Morgen geht. Die Meldung kann einige Minuten dauern. Kommt sie nie an, korrigiert die App den Status, ohne diese Karte zu starten, und stattdessen startet „Eine Aufsteh-Meldung ist nie angekommen“.",
+          "fr": "Se lance aussi quand quelqu'un se lève la nuit : ajoutez une heure si c'est pour le matin. La notification peut prendre quelques minutes. Si elle n'arrive jamais, l'app corrige l'état sans lancer cette carte, et « Une notification de lever n'est jamais arrivée » se lance à la place.",
+          "it": "Si avvia anche quando qualcuno si alza di notte, quindi aggiungi un orario se serve per il mattino. La notifica può richiedere alcuni minuti. Se non arriva mai, l'app corregge lo stato senza avviare questa scheda e si avvia invece \"Una notifica di alzata non è mai arrivata\".",
+          "sv": "Startar också när någon går upp en stund på natten, så lägg till en tid om det gäller morgonen. Notisen kan ta några minuter. Kommer den aldrig fram rättar appen statusen utan att starta det här kortet, och då startar ”En uppstigningsavisering kom aldrig fram” i stället.",
+          "es": "También se inicia si alguien se levanta un momento por la noche, así que añade una hora si es para la mañana. La notificación puede tardar unos minutos. Si nunca llega, la app corrige el estado sin iniciar esta tarjeta y en su lugar se inicia «Una notificación de levantarse nunca llegó».",
+          "da": "Starter også ved en tur ud af sengen om natten, så tilføj et tidspunkt, hvis det gælder morgenen. Notifikationen kan tage et par minutter. Kommer den aldrig frem, retter appen statussen uden at starte dette kort, og så starter \"En besked om at stå op kom aldrig frem\" i stedet.",
+          "ru": "Запускается и тогда, когда кто-то ненадолго встаёт ночью, поэтому для утра добавьте время. Уведомление может идти несколько минут. Если оно так и не придёт, приложение исправит статус без запуска этой карточки, а вместо неё запустится «Уведомление о подъёме не пришло».",
+          "pl": "Uruchamia się też, gdy ktoś wstaje na chwilę w nocy, więc dodaj godzinę, jeśli chodzi o poranek. Powiadomienie może dotrzeć po kilku minutach. Jeśli nie dotrze wcale, aplikacja poprawi stan bez uruchamiania tej karty, a zamiast niej uruchomi się „Powiadomienie o wstaniu nie dotarło”.",
+          "ko": "밤에 잠깐 일어날 때도 시작되므로, 아침에만 쓰려면 시간 조건을 추가하세요. 알림은 몇 분 걸릴 수 있어요. 알림이 끝내 도착하지 않으면 앱이 이 카드를 시작하지 않고 상태를 바로잡으며, 대신 「기상 알림이 도착하지 않았을 때」 카드가 시작돼요.",
+          "ar": "يبدأ أيضاً عند النهوض لفترة قصيرة ليلاً، لذا أضف وقتاً إذا كان مخصصاً للصباح. قد يستغرق الإشعار بضع دقائق. وإذا لم يصل أبداً، يصحح التطبيق الحالة دون بدء هذه البطاقة، وتبدأ بدلاً منها «لم يصل إشعار النهوض من السرير»."
         },
         "args": [
           {
@@ -1044,11 +1114,8 @@
             "type": "device",
             "filter": "driver_id=sleep_analyzer"
           }
-        ]
-      },
-      {
-        "id": "withings_bed_out",
-        "title": {
+        ],
+        "titleFormatted": {
           "en": "Someone gets out of bed",
           "no": "Noen står opp av sengen",
           "nl": "Iemand stapt uit bed",
@@ -1062,31 +1129,24 @@
           "pl": "Ktoś wstaje z łóżka",
           "ko": "누군가 침대에서 일어났을 때",
           "ar": "شخص ينهض من السرير"
-        },
-        "args": [
-          {
-            "name": "device",
-            "type": "device",
-            "filter": "driver_id=sleep_analyzer"
-          }
-        ]
+        }
       },
       {
         "id": "withings_bed_out_missed",
         "title": {
-          "en": "An out-of-bed event went missing",
-          "no": "En oppstigning kom aldri fram",
-          "nl": "Een uit-bed-melding is nooit aangekomen",
-          "de": "Eine Aufsteh-Meldung ist nie angekommen",
-          "fr": "Une notification de lever n'est jamais arrivée",
-          "it": "Una notifica di alzata non è mai arrivata",
-          "sv": "En uppstigningsavisering kom aldrig fram",
-          "es": "Una notificación de levantarse nunca llegó",
-          "da": "En besked om at stå op kom aldrig frem",
-          "ru": "Уведомление о подъёме не пришло",
-          "pl": "Powiadomienie o wstaniu nie dotarło",
-          "ko": "기상 알림이 도착하지 않았을 때",
-          "ar": "لم يصل إشعار النهوض من السرير"
+          "en": "An out-of-bed event went missing: bed status corrected, missed notification, missing out of bed, get-up missed, missed event",
+          "no": "En oppstigning kom aldri fram: ute av sengen mangler, sto opp uten varsel, sengestatus rettet, varselet kom ikke, varsel mangler, mistet varsel",
+          "nl": "Een uit-bed-melding is nooit aangekomen: bedstatus gecorrigeerd, gemiste melding, melding gemist, opstaan gemist",
+          "de": "Eine Aufsteh-Meldung ist nie angekommen: Bettstatus korrigiert, Aufstehen verpasst, verpasste Meldung, Meldung fehlt",
+          "fr": "Une notification de lever n'est jamais arrivée : notification manquée, état du lit corrigé, événement manqué, lever manqué",
+          "it": "Una notifica di alzata non è mai arrivata: stato del letto corretto, notifica mancante, notifica persa, alzata persa",
+          "sv": "En uppstigningsavisering kom aldrig fram: uppstigning saknas, sängstatus rättad, missad notis, notis saknas",
+          "es": "Una notificación de levantarse nunca llegó: estado de la cama corregido, falta una notificación, notificación perdida, evento perdido",
+          "da": "En besked om at stå op kom aldrig frem: notifikation mangler, mistet notifikation, sengestatus rettet, opvågning mangler",
+          "ru": "Уведомление о подъёме не пришло: статус кровати исправлен, пропущенное уведомление, уведомление потеряно, подъём пропущен",
+          "pl": "Powiadomienie o wstaniu nie dotarło: pominięte powiadomienie, stan łóżka poprawiony, brak powiadomienia, pominięte wstanie",
+          "ko": "기상 알림이 도착하지 않았을 때: 침대 상태 수정됨, 놓친 알림, 알림 누락, 기상 놓침",
+          "ar": "لم يصل إشعار النهوض من السرير: تصحيح حالة السرير، إشعار مفقود، إشعار فائت، نهوض فائت"
         },
         "hint": {
           "en": "Runs when Withings scored a night that no out-of-bed notification arrived for, so the app corrected the state on its own. The correction has already happened and the event itself is older, so use this to keep things true, not to start a morning routine.",
@@ -1128,7 +1188,8 @@
               "pl": "Godzina wstania",
               "ko": "기상 시각",
               "ar": "وقت النهوض"
-            }
+            },
+            "example": "07:10"
           },
           {
             "name": "late_minutes",
@@ -1147,13 +1208,66 @@
               "pl": "Minuty do poprawienia",
               "ko": "보정까지 걸린 시간(분)",
               "ar": "الدقائق قبل التصحيح"
-            }
+            },
+            "example": "125"
           }
-        ]
+        ],
+        "titleFormatted": {
+          "en": "An out-of-bed event went missing",
+          "no": "En oppstigning kom aldri fram",
+          "nl": "Een uit-bed-melding is nooit aangekomen",
+          "de": "Eine Aufsteh-Meldung ist nie angekommen",
+          "fr": "Une notification de lever n'est jamais arrivée",
+          "it": "Una notifica di alzata non è mai arrivata",
+          "sv": "En uppstigningsavisering kom aldrig fram",
+          "es": "Una notificación de levantarse nunca llegó",
+          "da": "En besked om at stå op kom aldrig frem",
+          "ru": "Уведомление о подъёме не пришло",
+          "pl": "Powiadomienie o wstaniu nie dotarło",
+          "ko": "기상 알림이 도착하지 않았을 때",
+          "ar": "لم يصل إشعار النهوض من السرير"
+        }
       },
       {
         "id": "withings_subscription_lost",
         "title": {
+          "en": "The Withings notification subscription is lost: notifications stopped, notifications lost, no notifications, webhook lost",
+          "no": "Withings-varslingsabonnementet mistes: abonnement mistet, varsling mistet, varsler stoppet, mister varsler, ingen varsler, webhook",
+          "nl": "Het meldingsabonnement van Withings is verloren: abonnement verloren, meldingen gestopt, geen meldingen, webhook",
+          "de": "Das Withings-Benachrichtigungsabonnement ist verloren gegangen: Benachrichtigungen gestoppt, keine Benachrichtigungen, Abonnement verloren, Webhook",
+          "fr": "L'abonnement aux notifications Withings est perdu : notifications arrêtées, aucune notification, abonnement perdu, webhook",
+          "it": "La sottoscrizione alle notifiche Withings è andata persa: notifiche interrotte, sottoscrizione persa, nessuna notifica, webhook",
+          "sv": "Prenumerationen på Withings-notiser har gått förlorad: prenumeration förlorad, notiser har slutat, inga notiser, webhook",
+          "es": "Se pierde la suscripción de notificaciones de Withings: notificaciones detenidas, suscripción perdida, sin notificaciones, webhook",
+          "da": "Abonnementet på Withings-notifikationer går tabt: notifikationer stoppet, ingen notifikationer, abonnement tabt, webhook",
+          "ru": "Подписка на уведомления Withings потеряна: уведомления прекратились, потеряна подписка, нет уведомлений, webhook",
+          "pl": "Utracono subskrypcję powiadomień Withings: powiadomienia zatrzymane, utracona subskrypcja, brak powiadomień, webhook",
+          "ko": "Withings 알림 구독이 끊겼을 때: webhook, 알림 중단, 알림 없음, 구독 끊김",
+          "ar": "فُقد اشتراك إشعارات Withings: لا توجد إشعارات، توقف الإشعارات، فقدان الاشتراك، webhook"
+        },
+        "hint": {
+          "en": "Starts when a check finds that Withings no longer has the subscription. The app has then already created it again, so there is nothing you need to do. Events from before that may be missing. The app checks every hour.",
+          "no": "Starter når en sjekk viser at Withings ikke lenger har abonnementet. Da har appen alt opprettet det på nytt, så du trenger ikke gjøre noe. Hendelser fra før det kan mangle. Appen sjekker hver time.",
+          "nl": "Start wanneer een controle laat zien dat Withings het abonnement niet meer heeft. De app heeft het dan al opnieuw aangemaakt, dus je hoeft niets te doen. Gebeurtenissen van daarvoor kunnen ontbreken. De app controleert elk uur.",
+          "de": "Startet, wenn eine Prüfung zeigt, dass Withings das Abonnement nicht mehr hat. Die App hat es dann bereits neu erstellt, du musst also nichts tun. Ereignisse von davor können fehlen. Die App prüft jede Stunde.",
+          "fr": "Se lance quand une vérification montre que Withings n'a plus l'abonnement. L'app l'a alors déjà recréé, vous n'avez donc rien à faire. Des événements antérieurs peuvent manquer. L'app vérifie toutes les heures.",
+          "it": "Si avvia quando un controllo mostra che Withings non ha più la sottoscrizione. A quel punto l'app l'ha già ricreata, quindi non devi fare nulla. Possono mancare eventi precedenti. L'app controlla ogni ora.",
+          "sv": "Startar när en kontroll visar att Withings inte längre har prenumerationen. Appen har då redan skapat den på nytt, så du behöver inte göra något. Händelser från tiden innan kan saknas. Appen kontrollerar varje timme.",
+          "es": "Se inicia cuando una comprobación muestra que Withings ya no tiene la suscripción. La app ya la ha vuelto a crear, así que no tienes que hacer nada. Pueden faltar eventos anteriores. La app lo comprueba cada hora.",
+          "da": "Starter, når et tjek viser, at Withings ikke længere har abonnementet. Appen har da allerede oprettet det igen, så du behøver ikke gøre noget. Hændelser fra før det kan mangle. Appen tjekker hver time.",
+          "ru": "Запускается, когда проверка показывает, что у Withings больше нет подписки. К этому моменту приложение уже создало её заново, поэтому ничего делать не нужно. Более ранние события могут отсутствовать. Приложение проверяет каждый час.",
+          "pl": "Uruchamia się, gdy kontrola wykaże, że Withings nie ma już subskrypcji. Aplikacja utworzyła ją już ponownie, więc nie musisz nic robić. Może brakować wcześniejszych zdarzeń. Aplikacja sprawdza to co godzinę.",
+          "ko": "확인해 보니 Withings에 구독이 더 이상 없을 때 시작돼요. 이때 앱이 이미 구독을 다시 만들었으므로 따로 할 일은 없어요. 그 전의 이벤트는 빠졌을 수 있어요. 앱은 매시간 확인해요.",
+          "ar": "يبدأ عندما يُظهر الفحص أن الاشتراك لم يعد موجوداً لدى Withings. يكون التطبيق قد أنشأه من جديد بالفعل، فلا يلزمك فعل شيء. قد تكون أحداث سابقة مفقودة. يفحص التطبيق ذلك كل ساعة."
+        },
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=sleep_analyzer"
+          }
+        ],
+        "titleFormatted": {
           "en": "The Withings notification subscription is lost",
           "no": "Withings-varslingsabonnementet mistes",
           "nl": "Het meldingsabonnement van Withings is verloren",
@@ -1167,31 +1281,24 @@
           "pl": "Utracono subskrypcję powiadomień Withings",
           "ko": "Withings 알림 구독이 끊겼을 때",
           "ar": "فُقد اشتراك إشعارات Withings"
-        },
-        "args": [
-          {
-            "name": "device",
-            "type": "device",
-            "filter": "driver_id=sleep_analyzer"
-          }
-        ]
+        }
       },
       {
         "id": "withings_summary_ready",
         "title": {
-          "en": "A new sleep summary is available",
-          "no": "En ny søvnoppsummering er klar",
-          "nl": "Er is een nieuw slaapoverzicht beschikbaar",
-          "de": "Eine neue Schlafzusammenfassung ist verfügbar",
-          "fr": "Un nouveau résumé de sommeil est disponible",
-          "it": "È disponibile un nuovo riepilogo del sonno",
-          "sv": "En ny sömnsammanfattning är tillgänglig",
-          "es": "Hay un nuevo resumen de sueño disponible",
-          "da": "Et nyt søvnresumé er tilgængeligt",
-          "ru": "Доступна новая сводка по сну",
-          "pl": "Dostępne jest nowe podsumowanie snu",
-          "ko": "새 수면 요약이 도착했을 때",
-          "ar": "ملخص نوم جديد متاح"
+          "en": "A new sleep summary is available: night is ready, sleep score, last night, sleep data, deep sleep, heart rate, new night",
+          "no": "En ny søvnoppsummering er klar: natten er klar, siste natt, søvnscore, søvndata, dyp søvn, ny natt, puls",
+          "nl": "Er is een nieuw slaapoverzicht beschikbaar: afgelopen nacht, nacht is klaar, slaapgegevens, nieuwe nacht, diepe slaap, slaapscore, hartslag",
+          "de": "Eine neue Schlafzusammenfassung ist verfügbar: Nacht ist fertig, letzte Nacht, Herzfrequenz, Schlafdaten, neue Nacht, Schlafwert, Tiefschlaf",
+          "fr": "Un nouveau résumé de sommeil est disponible : fréquence cardiaque, données de sommeil, score de sommeil, sommeil profond, nouvelle nuit, dernière nuit, nuit prête",
+          "it": "È disponibile un nuovo riepilogo del sonno: punteggio del sonno, frequenza cardiaca, dati del sonno, sonno profondo, notte pronta, ultima notte, nuova notte",
+          "sv": "En ny sömnsammanfattning är tillgänglig: natten är klar, senaste natten, sömnpoäng, sömndata, djupsömn, ny natt, puls",
+          "es": "Hay un nuevo resumen de sueño disponible: puntuación de sueño, frecuencia cardíaca, datos de sueño, sueño profundo, última noche, noche lista, nueva noche",
+          "da": "Et nyt søvnresumé er tilgængeligt: natten er klar, seneste nat, søvnscore, søvndata, dyb søvn, ny nat, puls",
+          "ru": "Доступна новая сводка по сну: прошлая ночь, глубокий сон, ночь готова, новая ночь, оценка сна, данные сна, пульс",
+          "pl": "Dostępne jest nowe podsumowanie snu: ostatnia noc, sen głęboki, noc gotowa, wynik snu, nowa noc, dane snu, tętno",
+          "ko": "새 수면 요약이 도착했을 때: 밤 기록 준비됨, 수면 데이터, 수면 점수, 깊은 수면, 새 밤, 어젯밤, 심박수",
+          "ar": "ملخص نوم جديد متاح: الليلة جاهزة، بيانات النوم، النوم العميق، ليلة جديدة، درجة النوم، نبض القلب، آخر ليلة"
         },
         "hint": {
           "en": "Runs when Withings has finished scoring a night, which is usually a while after you get up. The tokens carry last night's numbers. \"Night duration\" runs from bedtime to getting up, including time out of bed. \"Awake in bed\" counts only time awake in bed. \"Awake/up after falling asleep\" also counts time out of bed.",
@@ -1233,7 +1340,8 @@
               "pl": "Czas trwania nocy w minutach",
               "ko": "취침부터 기상까지의 시간(분)",
               "ar": "مدة الليلة بالدقائق"
-            }
+            },
+            "example": "427"
           },
           {
             "name": "readable",
@@ -1252,7 +1360,8 @@
               "pl": "Czas trwania nocy, czytelnie",
               "ko": "취침부터 기상까지의 시간 (읽기 쉬운 형식)",
               "ar": "مدة الليلة، بصيغة مقروءة"
-            }
+            },
+            "example": "7 h 7 min"
           },
           {
             "name": "score",
@@ -1271,7 +1380,8 @@
               "pl": "Wynik snu",
               "ko": "수면 점수",
               "ar": "تقييم النوم"
-            }
+            },
+            "example": "82"
           },
           {
             "name": "heart_rate",
@@ -1290,7 +1400,8 @@
               "pl": "Tętno",
               "ko": "심박수",
               "ar": "معدل ضربات القلب"
-            }
+            },
+            "example": "56"
           },
           {
             "name": "breathing_rate",
@@ -1309,7 +1420,8 @@
               "pl": "Częstość oddechów",
               "ko": "호흡수",
               "ar": "معدل التنفس"
-            }
+            },
+            "example": "14"
           },
           {
             "name": "total_sleep",
@@ -1328,7 +1440,8 @@
               "pl": "Łączny sen ostatniej nocy",
               "ko": "어젯밤 총 수면 시간",
               "ar": "إجمالي النوم الليلة الماضية"
-            }
+            },
+            "example": "395"
           },
           {
             "name": "awake_time",
@@ -1347,7 +1460,8 @@
               "pl": "Czuwanie w łóżku",
               "ko": "침대에서 깨어 있던 시간",
               "ar": "اليقظة في السرير"
-            }
+            },
+            "example": "18"
           },
           {
             "name": "wakeup_count",
@@ -1366,7 +1480,8 @@
               "pl": "Wybudzenia ostatniej nocy",
               "ko": "어젯밤 깬 횟수",
               "ar": "مرات الاستيقاظ الليلة الماضية"
-            }
+            },
+            "example": "2"
           },
           {
             "name": "light_sleep",
@@ -1385,7 +1500,8 @@
               "pl": "Lekki sen ostatniej nocy",
               "ko": "어젯밤 얕은 수면",
               "ar": "النوم الخفيف الليلة الماضية"
-            }
+            },
+            "example": "210"
           },
           {
             "name": "deep_sleep",
@@ -1404,7 +1520,8 @@
               "pl": "Głęboki sen ostatniej nocy",
               "ko": "어젯밤 깊은 수면",
               "ar": "النوم العميق الليلة الماضية"
-            }
+            },
+            "example": "95"
           },
           {
             "name": "rem_sleep",
@@ -1423,7 +1540,8 @@
               "pl": "Sen REM ostatniej nocy",
               "ko": "어젯밤 REM 수면",
               "ar": "نوم REM الليلة الماضية"
-            }
+            },
+            "example": "90"
           },
           {
             "name": "sleep_efficiency",
@@ -1442,7 +1560,8 @@
               "pl": "Efektywność snu ostatniej nocy",
               "ko": "어젯밤 수면 효율",
               "ar": "كفاءة النوم الليلة الماضية"
-            }
+            },
+            "example": "92"
           },
           {
             "name": "sleep_latency",
@@ -1461,7 +1580,8 @@
               "pl": "Czas zasypiania ostatniej nocy",
               "ko": "어젯밤 잠들기까지 걸린 시간",
               "ar": "وقت الاستغراق في النوم الليلة الماضية"
-            }
+            },
+            "example": "12"
           },
           {
             "name": "waso",
@@ -1480,7 +1600,8 @@
               "pl": "Czuwanie po zaśnięciu",
               "ko": "잠든 후 깨어 있던 시간",
               "ar": "اليقظة بعد بدء النوم"
-            }
+            },
+            "example": "20"
           },
           {
             "name": "out_of_bed_count",
@@ -1499,26 +1620,42 @@
               "pl": "Wyjścia z łóżka (Withings)",
               "ko": "침대에서 나온 횟수 (Withings)",
               "ar": "مرات الخروج من السرير (Withings)"
-            }
+            },
+            "example": "1"
           }
-        ]
+        ],
+        "titleFormatted": {
+          "en": "A new sleep summary is available",
+          "no": "En ny søvnoppsummering er klar",
+          "nl": "Er is een nieuw slaapoverzicht beschikbaar",
+          "de": "Eine neue Schlafzusammenfassung ist verfügbar",
+          "fr": "Un nouveau résumé de sommeil est disponible",
+          "it": "È disponibile un nuovo riepilogo del sonno",
+          "sv": "En ny sömnsammanfattning är tillgänglig",
+          "es": "Hay un nuevo resumen de sueño disponible",
+          "da": "Et nyt søvnresumé er tilgængeligt",
+          "ru": "Доступна новая сводка по сну",
+          "pl": "Dostępne jest nowe podsumowanie snu",
+          "ko": "새 수면 요약이 도착했을 때",
+          "ar": "ملخص نوم جديد متاح"
+        }
       },
       {
         "id": "withings_reauthorize_needed",
         "title": {
-          "en": "The Withings connection needs authorizing again",
-          "no": "Withings-tilkoblingen må godkjennes på nytt",
-          "nl": "De Withings-verbinding moet opnieuw worden geautoriseerd",
-          "de": "Die Withings-Verbindung muss erneut autorisiert werden",
-          "fr": "La connexion Withings doit être autorisée à nouveau",
-          "it": "La connessione a Withings deve essere autorizzata di nuovo",
-          "sv": "Withings-anslutningen behöver auktoriseras på nytt",
-          "es": "La conexión con Withings necesita autorizarse de nuevo",
-          "da": "Withings-forbindelsen skal godkendes igen",
-          "ru": "Подключение к Withings нужно авторизовать заново",
-          "pl": "Połączenie z Withings wymaga ponownej autoryzacji",
-          "ko": "Withings 연결을 다시 인증해야 할 때",
-          "ar": "اتصال Withings يحتاج إلى تفويض جديد"
+          "en": "The Withings connection needs authorizing again: sign-in expired, connection lost, sign in again, log in again, signed out",
+          "no": "Withings-tilkoblingen må godkjennes på nytt: tilkoblingen er brutt, innlogging utløpt, mistet tilkobling, logg inn på nytt, logget ut",
+          "nl": "De Withings-verbinding moet opnieuw worden geautoriseerd: verbinding verbroken, inloggen verlopen, opnieuw inloggen, uitgelogd",
+          "de": "Die Withings-Verbindung muss erneut autorisiert werden: Anmeldung abgelaufen, Verbindung verloren, erneut anmelden, neu anmelden, abgemeldet",
+          "fr": "La connexion Withings doit être autorisée à nouveau : connexion expirée, connexion perdue, se reconnecter, déconnecté",
+          "it": "La connessione a Withings deve essere autorizzata di nuovo: accedere di nuovo, connessione persa, accesso scaduto, disconnesso",
+          "sv": "Withings-anslutningen behöver auktoriseras på nytt: inloggning har gått ut, anslutningen bruten, logga in igen, utloggad",
+          "es": "La conexión con Withings necesita autorizarse de nuevo: iniciar sesión de nuevo, conexión perdida, sesión caducada, sesión cerrada",
+          "da": "Withings-forbindelsen skal godkendes igen: forbindelsen er afbrudt, login udløbet, log ind igen, logget ud",
+          "ru": "Подключение к Withings нужно авторизовать заново: соединение потеряно, выход из аккаунта, войти заново, вход истёк",
+          "pl": "Połączenie z Withings wymaga ponownej autoryzacji: zaloguj się ponownie, utracono połączenie, logowanie wygasło, wylogowano",
+          "ko": "Withings 연결을 다시 인증해야 할 때: 다시 로그인, 로그인 만료, 로그아웃됨, 연결 끊김",
+          "ar": "اتصال Withings يحتاج إلى تفويض جديد: تسجيل الدخول من جديد، انتهاء صلاحية الدخول، تم تسجيل الخروج، فقدان الاتصال"
         },
         "hint": {
           "en": "Runs when Withings refuses the stored login and the device can no longer fetch data. Use it to send yourself a notification instead of finding out when a Flow does not run.",
@@ -1541,13 +1678,65 @@
             "type": "device",
             "filter": "driver_id=sleep_analyzer"
           }
-        ]
+        ],
+        "titleFormatted": {
+          "en": "The Withings connection needs authorizing again",
+          "no": "Withings-tilkoblingen må godkjennes på nytt",
+          "nl": "De Withings-verbinding moet opnieuw worden geautoriseerd",
+          "de": "Die Withings-Verbindung muss erneut autorisiert werden",
+          "fr": "La connexion Withings doit être autorisée à nouveau",
+          "it": "La connessione a Withings deve essere autorizzata di nuovo",
+          "sv": "Withings-anslutningen behöver auktoriseras på nytt",
+          "es": "La conexión con Withings necesita autorizarse de nuevo",
+          "da": "Withings-forbindelsen skal godkendes igen",
+          "ru": "Подключение к Withings нужно авторизовать заново",
+          "pl": "Połączenie z Withings wymaga ponownej autoryzacji",
+          "ko": "Withings 연결을 다시 인증해야 할 때",
+          "ar": "اتصال Withings يحتاج إلى تفويض جديد"
+        }
       }
     ],
     "conditions": [
       {
         "id": "withings_is_in_bed",
         "title": {
+          "en": "Someone !{{is|isn't}} in bed: someone is not in bed, someone isn't in bed, someone is in bed, bed is occupied, bed is empty, out of bed, asleep",
+          "no": "Noen !{{er|er ikke}} i sengen: noen er ikke i sengen, noen er i sengen, ligger i sengen, ute av sengen, sengen er tom, er i senga, sover",
+          "nl": "Iemand !{{is|is niet}} in bed: iemand is niet in bed, iemand is in bed, bed is bezet, bed is leeg, uit bed, slaapt",
+          "de": "Jemand !{{ist|ist nicht}} im Bett: jemand ist nicht im Bett, jemand ist im Bett, Bett ist belegt, Bett ist leer, schläft",
+          "fr": "Quelqu'un !{{est|n'est pas}} au lit : quelqu'un n'est pas au lit, quelqu'un est au lit, hors du lit, lit occupé, lit vide, dort",
+          "it": "Qualcuno !{{è|non è}} a letto: qualcuno non è a letto, qualcuno è a letto, fuori dal letto, letto occupato, letto vuoto, dorme",
+          "sv": "Någon !{{är|är inte}} i sängen: någon är inte i sängen, någon är i sängen, ligger i sängen, utanför sängen, sängen är tom, sover",
+          "es": "Alguien !{{está|no está}} en la cama: alguien no está en la cama, alguien está en la cama, fuera de la cama, cama ocupada, cama vacía, duerme",
+          "da": "Nogen !{{er|er ikke}} i seng: nogen er ikke i seng, nogen er i seng, ude af sengen, sengen er tom, er i sengen, sover",
+          "ru": "Кто-то !{{в постели|не в постели}}: кто-то не в постели, кто-то в постели, кровать занята, кровать пуста, вне постели, спит",
+          "pl": "Ktoś !{{jest|nie jest}} w łóżku: ktoś nie jest w łóżku, ktoś jest w łóżku, poza łóżkiem, łóżko zajęte, łóżko puste, śpi",
+          "ko": "누군가 침대에 !{{있음|없음}}: 누군가 침대에 있음, 누군가 침대에 없음, 침대가 비어 있음, 침대 밖, 자는 중",
+          "ar": "!{{يوجد|لا يوجد}} شخص في السرير: لا يوجد شخص في السرير، السرير مشغول، خارج السرير، السرير فارغ، نائم"
+        },
+        "hint": {
+          "en": "Uses the status Homey has now, which can be a few minutes behind the mat. It tells whether someone is lying there, not whether they are asleep.",
+          "no": "Bruker statusen Homey har nå, og den kan ligge noen minutter bak matten. Den sier om noen ligger der, ikke om de sover.",
+          "nl": "Gebruikt de status die Homey nu heeft, en die kan een paar minuten achterlopen op de mat. De kaart zegt of er iemand ligt, niet of die persoon slaapt.",
+          "de": "Verwendet den Status, den Homey gerade hat. Er kann einige Minuten hinter der Matte liegen. Die Karte sagt, ob jemand dort liegt, nicht ob die Person schläft.",
+          "fr": "Utilise l'état que Homey a en ce moment, qui peut avoir quelques minutes de retard sur le tapis. La carte indique si quelqu'un est couché, pas s'il dort.",
+          "it": "Usa lo stato che Homey ha in questo momento, che può essere indietro di alcuni minuti rispetto al materassino. Indica se qualcuno è a letto, non se dorme.",
+          "sv": "Använder den status som Homey har nu, och den kan ligga några minuter efter mattan. Den säger om någon ligger där, inte om personen sover.",
+          "es": "Usa el estado que Homey tiene ahora, que puede ir unos minutos por detrás del sensor. Indica si hay alguien acostado, no si está dormido.",
+          "da": "Bruger den status, Homey har nu, og den kan være et par minutter bagud i forhold til måtten. Den siger, om nogen ligger der, ikke om de sover.",
+          "ru": "Использует статус, который сейчас есть в Homey; он может отставать от датчика на несколько минут. Показывает, лежит ли кто-то в кровати, а не спит ли.",
+          "pl": "Używa stanu, który Homey ma w tej chwili, a ten może być opóźniony o kilka minut względem maty. Mówi, czy ktoś leży w łóżku, a nie czy śpi.",
+          "ko": "Homey가 지금 가지고 있는 상태를 사용하며, 매트보다 몇 분 늦을 수 있어요. 누군가 누워 있는지를 알려 줄 뿐, 자고 있는지는 알 수 없어요.",
+          "ar": "يستخدم الحالة الموجودة لدى Homey الآن، وقد تتأخر بضع دقائق عن الحصيرة. يوضح ما إذا كان هناك شخص في السرير، لا ما إذا كان نائماً."
+        },
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=sleep_analyzer"
+          }
+        ],
+        "titleFormatted": {
           "en": "Someone !{{is|isn't}} in bed",
           "no": "Noen !{{er|er ikke}} i sengen",
           "nl": "Iemand !{{is|is niet}} in bed",
@@ -1561,31 +1750,39 @@
           "pl": "Ktoś !{{jest|nie jest}} w łóżku",
           "ko": "누군가 침대에 !{{있음|없음}}",
           "ar": "!{{يوجد|لا يوجد}} شخص في السرير"
-        },
-        "args": [
-          {
-            "name": "device",
-            "type": "device",
-            "filter": "driver_id=sleep_analyzer"
-          }
-        ]
+        }
       },
       {
         "id": "withings_in_bed_longer_than",
         "title": {
-          "en": "Time in bed !{{is|is not}} more than",
-          "no": "Tid i sengen !{{er|er ikke}} mer enn",
-          "nl": "Tijd in bed !{{is|is niet}} meer dan",
-          "de": "Die Zeit im Bett !{{ist|ist nicht}} länger als",
-          "fr": "Le temps au lit !{{est|n'est pas}} supérieur à",
-          "it": "Il tempo a letto !{{è|non è}} superiore a",
-          "sv": "Tiden i sängen !{{är|är inte}} mer än",
-          "es": "El tiempo en la cama !{{es|no es}} mayor que",
-          "da": "Tid i seng !{{er|er ikke}} mere end",
-          "ru": "Время в постели !{{больше|не больше}}",
-          "pl": "Czas w łóżku !{{jest|nie jest}} dłuższy niż",
-          "ko": "침대에 있던 시간이 !{{초과함|초과하지 않음}}",
-          "ar": "المدة في السرير !{{تزيد|لا تزيد}} على"
+          "en": "Time in bed !{{is|is not}} more than: time in bed is not more than, time in bed is more than, in bed longer than, been in bed for, minutes in bed",
+          "no": "Tid i sengen !{{er|er ikke}} mer enn: tid i sengen er ikke mer enn, tid i sengen er mer enn, i sengen lenger enn, hvor lenge i sengen, minutter i sengen, ligget i sengen",
+          "nl": "Tijd in bed !{{is|is niet}} meer dan: tijd in bed is niet meer dan, tijd in bed is meer dan, langer in bed dan, hoe lang in bed, minuten in bed",
+          "de": "Die Zeit im Bett !{{ist|ist nicht}} länger als: die Zeit im Bett ist nicht länger als, die Zeit im Bett ist länger als, länger im Bett als, wie lange im Bett, Minuten im Bett",
+          "fr": "Le temps au lit !{{est|n'est pas}} supérieur à : le temps au lit n'est pas supérieur à, le temps au lit est supérieur à, au lit depuis plus de, minutes au lit",
+          "it": "Il tempo a letto !{{è|non è}} superiore a: il tempo a letto non è superiore a, il tempo a letto è superiore a, a letto da più di, minuti a letto",
+          "sv": "Tiden i sängen !{{är|är inte}} mer än: tiden i sängen är inte mer än, tiden i sängen är mer än, i sängen längre än, hur länge i sängen, minuter i sängen",
+          "es": "El tiempo en la cama !{{es|no es}} mayor que: el tiempo en la cama no es mayor que, el tiempo en la cama es mayor que, minutos en la cama, en la cama más de",
+          "da": "Tid i seng !{{er|er ikke}} mere end: tid i seng er ikke mere end, tid i seng er mere end, hvor længe i sengen, i seng længere end, minutter i sengen",
+          "ru": "Время в постели !{{больше|не больше}}: время в постели не больше, время в постели больше, сколько в постели, в постели дольше, минут в постели",
+          "pl": "Czas w łóżku !{{jest|nie jest}} dłuższy niż: czas w łóżku nie jest dłuższy niż, czas w łóżku jest dłuższy niż, w łóżku dłużej niż, minuty w łóżku",
+          "ko": "침대에 있던 시간이 !{{초과함|초과하지 않음}}: 침대에 있던 시간이 초과하지 않음, 침대에 있던 시간이 초과함, 침대에 오래 있음, 침대에 있던 분",
+          "ar": "المدة في السرير !{{تزيد|لا تزيد}} على: المدة في السرير لا تزيد على، المدة في السرير تزيد على، في السرير أكثر من، دقائق في السرير"
+        },
+        "hint": {
+          "en": "Counts from the last time someone got into bed, so a trip out of bed starts it over. The time is updated every 15 minutes. With the bed empty, it is never more than the limit.",
+          "no": "Teller fra sist noen la seg, så en tur ut av sengen starter tellingen på nytt. Tiden oppdateres hvert 15. minutt. Når sengen er tom, er den aldri mer enn grensen.",
+          "nl": "Telt vanaf de laatste keer dat iemand in bed stapte, dus na even uit bed begint het opnieuw. De tijd wordt elke 15 minuten bijgewerkt. Is het bed leeg, dan is het nooit meer dan de grens.",
+          "de": "Zählt ab dem letzten Mal, als sich jemand ins Bett gelegt hat. Kurzes Aufstehen startet die Zählung neu. Die Zeit wird alle 15 Minuten aktualisiert. Ist das Bett leer, liegt sie nie über der Grenze.",
+          "fr": "Compte à partir de la dernière fois que quelqu'un s'est couché : se lever un moment remet le compte à zéro. Le temps est mis à jour toutes les 15 minutes. Quand le lit est vide, il n'est jamais supérieur à la limite.",
+          "it": "Conta dall'ultima volta che qualcuno è andato a letto, quindi alzarsi un momento fa ripartire il conteggio. Il tempo si aggiorna ogni 15 minuti. Con il letto vuoto non supera mai il limite.",
+          "sv": "Räknar från senaste gången någon lade sig, så en tur upp ur sängen börjar om räkningen. Tiden uppdateras var 15:e minut. När sängen är tom är den aldrig mer än gränsen.",
+          "es": "Cuenta desde la última vez que alguien se acostó, así que levantarse un momento reinicia la cuenta. El tiempo se actualiza cada 15 minutos. Con la cama vacía, nunca supera el límite.",
+          "da": "Tæller fra sidste gang, nogen gik i seng, så en tur ud af sengen starter tællingen forfra. Tiden opdateres hvert 15. minut. Når sengen er tom, er den aldrig mere end grænsen.",
+          "ru": "Отсчёт идёт с последнего раза, когда кто-то лёг, поэтому если ненадолго встать, он начнётся заново. Время обновляется каждые 15 минут. Если кровать пуста, оно никогда не превышает предел.",
+          "pl": "Liczy od ostatniego położenia się do łóżka, więc krótkie wstanie zaczyna odliczanie od nowa. Czas jest aktualizowany co 15 minut. Gdy łóżko jest puste, nigdy nie przekracza limitu.",
+          "ko": "마지막으로 침대에 누운 때부터 세므로, 잠깐 일어나면 처음부터 다시 세요. 시간은 15분마다 업데이트돼요. 침대가 비어 있으면 절대 기준을 넘지 않아요.",
+          "ar": "يُحسب من آخر مرة دخل فيها شخص السرير، لذا فإن النهوض لفترة قصيرة يعيد العد من البداية. يُحدَّث الوقت كل 15 دقيقة. وعندما يكون السرير فارغاً، لا يتجاوز الحد أبداً."
         },
         "titleFormatted": {
           "en": "Time in bed !{{is|is not}} more than [[minutes]] min",
@@ -1749,6 +1946,43 @@
       {
         "id": "withings_resubscribe",
         "title": {
+          "en": "Renew the Withings notification subscription: reconnect notifications, restore notifications, renew notifications, renew subscription, webhook",
+          "no": "Forny Withings-varslingsabonnementet: koble til varslene på nytt, få varslene tilbake, forny abonnementet, fornye abonnement, forny varsling, webhook",
+          "nl": "Het meldingsabonnement van Withings vernieuwen: meldingen opnieuw verbinden, abonnement vernieuwen, meldingen vernieuwen, meldingen herstellen, webhook",
+          "de": "Withings-Benachrichtigungsabonnement erneuern: Benachrichtigungen neu verbinden, Benachrichtigungen erneuern, Webhook",
+          "fr": "Renouveler l'abonnement aux notifications Withings : reconnecter les notifications, renouveler les notifications, rétablir les notifications, webhook",
+          "it": "Rinnova la sottoscrizione alle notifiche Withings: ricollegare le notifiche, ripristina le notifiche, rinnova le notifiche, webhook",
+          "sv": "Förnya prenumerationen på Withings-notiser: anslut notiserna igen, återställ notiser, förnya notiser, webhook",
+          "es": "Renovar la suscripción de notificaciones de Withings: reconectar las notificaciones, renovar las notificaciones, restablecer notificaciones, webhook",
+          "da": "Forny abonnementet på Withings-notifikationer: forbind notifikationerne igen, gendan notifikationer, forny notifikationer, webhook",
+          "ru": "Обновить подписку на уведомления Withings: заново подключить уведомления, восстановить уведомления, обновить уведомления, webhook",
+          "pl": "Odnów subskrypcję powiadomień Withings: połącz powiadomienia ponownie, przywróć powiadomienia, odnów powiadomienia, webhook",
+          "ko": "Withings 알림 구독 갱신: 알림 다시 연결, webhook, 알림 갱신, 알림 복구",
+          "ar": "تجديد اشتراك إشعارات Withings: إعادة الاتصال بالإشعارات، استعادة الإشعارات، تجديد الإشعارات، تجديد الاشتراك، webhook"
+        },
+        "hint": {
+          "en": "Asks Withings to send bed notifications again. The app normally takes care of this itself, so you only need it if the notifications stay away. It does not change the bed status.",
+          "no": "Ber Withings om å sende sengevarsler på nytt. Appen passer vanligvis på dette selv, så du trenger det bare hvis varslene uteblir. Kortet endrer ikke sengestatusen.",
+          "nl": "Vraagt Withings om opnieuw bedmeldingen te sturen. Normaal regelt de app dit zelf, dus je hebt dit alleen nodig als de meldingen uitblijven. De bedstatus verandert hierdoor niet.",
+          "de": "Bittet Withings, wieder Bettmeldungen zu senden. Normalerweise kümmert sich die App selbst darum, du brauchst es also nur, wenn die Meldungen ausbleiben. Der Bettstatus ändert sich dadurch nicht.",
+          "fr": "Demande à Withings d'envoyer à nouveau les notifications du lit. L'app s'en charge normalement elle-même : cette carte ne sert que si les notifications n'arrivent plus. Elle ne modifie pas l'état du lit.",
+          "it": "Chiede a Withings di inviare di nuovo le notifiche del letto. Di solito ci pensa l'app, quindi serve solo se le notifiche non arrivano. Non cambia lo stato del letto.",
+          "sv": "Ber Withings att skicka sängnotiser igen. Appen sköter normalt detta själv, så du behöver det bara om notiserna uteblir. Kortet ändrar inte sängstatusen.",
+          "es": "Pide a Withings que vuelva a enviar las notificaciones de la cama. Normalmente la app se encarga de ello, así que solo lo necesitas si las notificaciones no llegan. No cambia el estado de la cama.",
+          "da": "Beder Withings om at sende sengenotifikationer igen. Appen klarer normalt dette selv, så du har kun brug for det, hvis notifikationerne udebliver. Kortet ændrer ikke sengestatussen.",
+          "ru": "Просит Withings снова отправлять уведомления о кровати. Обычно приложение делает это само, поэтому карточка нужна, только если уведомления не приходят. Статус кровати она не меняет.",
+          "pl": "Prosi Withings o ponowne wysyłanie powiadomień z łóżka. Zwykle aplikacja robi to sama, więc karta jest potrzebna tylko wtedy, gdy powiadomienia nie docierają. Nie zmienia stanu łóżka.",
+          "ko": "Withings에 침대 알림을 다시 보내 달라고 요청해요. 보통은 앱이 알아서 처리하므로 알림이 오지 않을 때만 필요해요. 침대 상태는 바뀌지 않아요.",
+          "ar": "يطلب من Withings إرسال إشعارات السرير من جديد. يتولى التطبيق ذلك عادةً بنفسه، لذا لا تحتاج إليه إلا إذا لم تصل الإشعارات. لا يغيّر حالة السرير."
+        },
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=sleep_analyzer"
+          }
+        ],
+        "titleFormatted": {
           "en": "Renew the Withings notification subscription",
           "no": "Forny Withings-varslingsabonnementet",
           "nl": "Het meldingsabonnement van Withings vernieuwen",
@@ -1762,14 +1996,7 @@
           "pl": "Odnów subskrypcję powiadomień Withings",
           "ko": "Withings 알림 구독 갱신",
           "ar": "تجديد اشتراك إشعارات Withings"
-        },
-        "args": [
-          {
-            "name": "device",
-            "type": "device",
-            "filter": "driver_id=sleep_analyzer"
-          }
-        ]
+        }
       }
     ]
   },

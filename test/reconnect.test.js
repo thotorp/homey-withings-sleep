@@ -1549,7 +1549,7 @@ test('the time the app last ran is read off the running counter', () => {
 test('the buttons sit under maintenance and name the status and the Flow card as Homey shows them', () => {
   const driver = manifest.drivers[0];
   const status = driver.capabilitiesOptions.withings_in_bed;
-  const card = id => manifest.flow.triggers.find(trigger => trigger.id === id).title;
+  const card = id => manifest.flow.triggers.find(trigger => trigger.id === id).titleFormatted;
   const expected = {
     'button.set_in_bed': [status.titleTrue, card('withings_bed_in')],
     'button.set_out_of_bed': [status.titleFalse, card('withings_bed_out')]
@@ -1590,8 +1590,45 @@ test('the Flow card offers the status as the tile shows it, and names the cards 
     assert.match(card.titleFormatted[language], /\[\[status\]\]/, language);
     assert.ok(choice.title[language], language);
     for (const id of ['withings_bed_in', 'withings_bed_out']) {
-      assert.ok(card.hint[language].includes(triggers.find(trigger => trigger.id === id).title[language]), `${id} ${language}`);
+      assert.ok(card.hint[language].includes(triggers.find(trigger => trigger.id === id).titleFormatted[language]), `${id} ${language}`);
     }
+  }
+});
+
+test('what Flows already made refer to on the cards stays as it was', () => {
+  const contract = Object.fromEntries(Object.entries(manifest.flow).map(([kind, cards]) => [kind, cards.map(card => [
+    card.id,
+    card.args.map(arg => `${arg.name}:${arg.type}${arg.values ? `:${arg.values.map(({ id }) => id)}` : ''}`).join(' '),
+    (card.tokens || []).map(token => `${token.name}:${token.type}`).join(' ')
+  ].join(' | ').trim())]));
+  const night = ['minutes:number', 'readable:string', ...['score', 'heart_rate', 'breathing_rate', 'total_sleep', 'awake_time',
+    'wakeup_count', 'light_sleep', 'deep_sleep', 'rem_sleep', 'sleep_efficiency', 'sleep_latency', 'waso', 'out_of_bed_count'
+  ].map(name => `${name}:number`)].join(' ');
+  assert.deepEqual(contract, {
+    triggers: [
+      'withings_bed_in | device:device |',
+      'withings_bed_out | device:device |',
+      'withings_bed_out_missed | device:device | clock:string late_minutes:number',
+      'withings_subscription_lost | device:device |',
+      `withings_summary_ready | device:device | ${night}`,
+      'withings_reauthorize_needed | device:device |'
+    ],
+    conditions: ['withings_is_in_bed | device:device |', 'withings_in_bed_longer_than | device:device minutes:number |'],
+    actions: ['withings_set_bed_status | device:device status:dropdown:in_bed,out_of_bed |', 'withings_resubscribe | device:device |']
+  });
+});
+
+test('every Flow card is explained in every language, and names other cards and the status as Homey shows them', () => {
+  const { triggers, conditions, actions } = manifest.flow;
+  const shown = id => triggers.find(card => card.id === id);
+  const status = manifest.drivers[0].capabilitiesOptions.withings_in_bed;
+  for (const card of [...triggers, ...conditions, ...actions]) {
+    assert.deepEqual(Object.keys(card.hint).sort(), [...LANGUAGES].sort(), card.id);
+    for (const token of card.tokens || []) assert.equal(typeof token.example, 'string', `${card.id} ${token.name}`);
+  }
+  for (const language of LANGUAGES) {
+    assert.ok(shown('withings_bed_in').hint[language].includes(status.titleTrue[language]), language);
+    assert.ok(shown('withings_bed_out').hint[language].includes(shown('withings_bed_out_missed').titleFormatted[language]), language);
   }
 });
 
@@ -1619,7 +1656,7 @@ test('the messages on the device exist in every language, with both times', () =
 
 test('the outcomes exist in every language and name the status and the Flow card as Homey shows them', () => {
   const status = manifest.drivers[0].capabilitiesOptions.withings_in_bed;
-  const card = id => manifest.flow.triggers.find(trigger => trigger.id === id).title;
+  const card = id => manifest.flow.triggers.find(trigger => trigger.id === id).titleFormatted;
   for (const language of LANGUAGES) {
     const words = require(`../locales/${language}.json`).notice;
     assert.deepEqual(Object.keys(words), Object.keys(notice), language);
