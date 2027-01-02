@@ -101,6 +101,10 @@ If nothing has corrected a lost get-up, the device still says "In bed" the next 
 Getting into bed after more than twelve hours in it therefore counts as a new night, and
 starts its Flows.
 
+If you also sleep with a Withings watch, its nights arrive in the same list as those from
+the mat. "Skip nights from a watch" in the advanced settings of the device leaves them out.
+It is off to begin with, since a profile with only a watch would have no nights otherwise.
+
 ## How it works
 
 ```

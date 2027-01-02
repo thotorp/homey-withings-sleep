@@ -909,7 +909,7 @@ class SleepAnalyzerDevice extends Homey.Device {
     const to = this._ymd(now);
 
     const series = await this.api.getSleepSummary(from, to);
-    const night = summariseLastNight(series);
+    const night = summariseLastNight(series, { skipWatch: this.getSetting('skip_watch_nights') === true });
 
     if (!night) {
       this.log('Backfill: Withings has no completed night to report yet.');

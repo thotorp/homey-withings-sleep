@@ -2069,6 +2069,41 @@
             "ko": "분",
             "ar": "د"
           }
+        },
+        {
+          "id": "skip_watch_nights",
+          "type": "checkbox",
+          "label": {
+            "en": "Skip nights from a watch",
+            "no": "Hopp over netter fra klokke",
+            "nl": "Nachten van een horloge overslaan",
+            "de": "Nächte einer Uhr überspringen",
+            "fr": "Ignorer les nuits d'une montre",
+            "it": "Ignora le notti di un orologio",
+            "sv": "Hoppa över nätter från klocka",
+            "es": "Omitir las noches de un reloj",
+            "da": "Spring nætter fra et ur over",
+            "ru": "Пропускать ночи с часов",
+            "pl": "Pomijaj noce z zegarka",
+            "ko": "시계로 기록된 밤 건너뛰기",
+            "ar": "تجاهل الليالي المسجلة بالساعة"
+          },
+          "hint": {
+            "en": "For those who also sleep with a Withings watch. When this is on, only nights from the sleep mat are used, so a night you slept somewhere else does not show here. It applies from the next night. Leave it off if you only have a watch, or no nights will show.",
+            "no": "For deg som også sover med en Withings-klokke. Når dette er på, brukes bare netter fra søvnmatten, så en natt du har sovet et annet sted vises ikke her. Det gjelder fra neste natt. La det stå av hvis du bare har klokke, ellers vises ingen netter.",
+            "nl": "Voor wie ook met een Withings-horloge slaapt. Als dit aanstaat, worden alleen nachten van de slaapmat gebruikt, dus een nacht die je ergens anders hebt geslapen verschijnt hier niet. Het geldt vanaf de volgende nacht. Laat het uit als je alleen een horloge hebt, anders verschijnen er geen nachten.",
+            "de": "Für alle, die auch mit einer Withings-Uhr schlafen. Ist dies eingeschaltet, werden nur Nächte der Schlafmatte verwendet, sodass eine Nacht, die du woanders geschlafen hast, hier nicht erscheint. Es gilt ab der nächsten Nacht. Lass es aus, wenn du nur eine Uhr hast, sonst werden keine Nächte angezeigt.",
+            "fr": "Pour ceux qui dorment aussi avec une montre Withings. Lorsque cette option est activée, seules les nuits du tapis de sommeil sont utilisées : une nuit passée ailleurs n'apparaît donc pas ici. Elle s'applique à partir de la nuit suivante. Laissez-la désactivée si vous n'avez qu'une montre, sinon aucune nuit ne s'affichera.",
+            "it": "Per chi dorme anche con un orologio Withings. Quando è attiva, vengono usate solo le notti del materassino per il sonno, quindi una notte passata altrove non compare qui. Vale dalla notte successiva. Lasciala disattivata se hai solo un orologio, altrimenti non comparirà nessuna notte.",
+            "sv": "För dig som också sover med en Withings-klocka. När detta är på används bara nätter från sömnmattan, så en natt du har sovit någon annanstans visas inte här. Det gäller från nästa natt. Låt det vara av om du bara har en klocka, annars visas inga nätter.",
+            "es": "Para quienes también duermen con un reloj Withings. Cuando está activado, solo se usan las noches del sensor de sueño, así que una noche que hayas dormido en otro lugar no aparece aquí. Se aplica a partir de la noche siguiente. Déjalo desactivado si solo tienes un reloj; de lo contrario, no aparecerá ninguna noche.",
+            "da": "Til dig, der også sover med et Withings-ur. Når dette er slået til, bruges kun nætter fra søvnmåtten, så en nat, du har sovet et andet sted, vises ikke her. Det gælder fra næste nat. Lad det være slået fra, hvis du kun har et ur, ellers vises der ingen nætter.",
+            "ru": "Для тех, кто спит ещё и с часами Withings. Если включить, используются только ночи с датчика сна, поэтому ночь, проведённая в другом месте, здесь не появится. Действует со следующей ночи. Не включайте, если у вас есть только часы, иначе ночи не будут отображаться.",
+            "pl": "Dla osób, które śpią także z zegarkiem Withings. Gdy ta opcja jest włączona, używane są tylko noce z maty do snu, więc noc spędzona gdzie indziej nie pojawi się tutaj. Działa od następnej nocy. Pozostaw ją wyłączoną, jeśli masz tylko zegarek, bo inaczej nie pojawi się żadna noc.",
+            "ko": "Withings 시계를 차고 자기도 하는 분을 위한 설정이에요. 켜면 수면 매트로 기록된 밤만 사용하므로, 다른 곳에서 잔 밤은 여기에 표시되지 않아요. 다음 밤부터 적용돼요. 시계만 있다면 꺼 두세요. 켜면 밤 기록이 표시되지 않아요.",
+            "ar": "لمن ينام أيضاً وهو يرتدي ساعة Withings. عند تفعيل هذا الخيار، تُستخدم فقط الليالي المسجلة بحصيرة النوم، فلا تظهر هنا ليلة نمتها في مكان آخر. يسري ذلك ابتداءً من الليلة التالية. اتركه معطلاً إذا كانت لديك ساعة فقط، وإلا فلن تظهر أي ليلة."
+          },
+          "value": false
         }
       ],
       "images": {

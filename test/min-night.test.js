@@ -200,3 +200,52 @@ test('the setting is on the driver, defaults to 180 and can be turned off', () =
     assert.deepStrictEqual(Object.keys(setting[field]).sort(), languages, field);
   }
 });
+
+const WATCH = 16;
+const MAT = 32;
+
+test('nights from a watch are skipped only when asked for', async () => {
+  const mat = { ...scored(NIGHT, NOW - 20 * 60 * MINUTE)[0], model: MAT };
+  const watch = { ...scored(300, NOW - 5 * 60 * MINUTE)[0], model: WATCH };
+  const shown = async (skip, series) => {
+    const device = makeDevice({
+      setting: 180, caps: { withings_last_sleep_duration: 444 }, store: { stateSince: NOW }, series
+    });
+    device.getSetting = key => (key === 'skip_watch_nights' ? skip : 180);
+    await device._backfillLastNight({ announce: true });
+    return [device.caps.withings_last_sleep_duration, device.fired];
+  };
+
+  assert.deepStrictEqual(await shown(false, [mat, watch]), [300, ['summary']]);
+  assert.deepStrictEqual(await shown(null, [mat, watch]), [300, ['summary']], 'a device from before the setting');
+  assert.deepStrictEqual(await shown(true, [mat, watch]), [NIGHT, ['summary']]);
+  assert.deepStrictEqual(await shown(true, scored(NIGHT)), [NIGHT, ['summary']], 'a night that does not say where it is from');
+  assert.deepStrictEqual(await shown(true, [watch]), [444, []]);
+});
+
+test('a night from a skipped watch does not empty the bed', async () => {
+  for (const [skip, inBed] of [[false, false], [true, true]]) {
+    const device = makeDevice({
+      setting: 180,
+      caps: { withings_in_bed: true },
+      store: { stateSince: NOW - 11 * 60 * MINUTE },
+      series: [{ ...scored(300)[0], model: WATCH }]
+    });
+    device.getSetting = key => (key === 'skip_watch_nights' ? skip : 180);
+    device.renewSubscriptions = async () => {};
+    await device._backfillLastNight({ announce: true });
+    assert.strictEqual(device.caps.withings_in_bed, inBed, String(skip));
+    assert.strictEqual(device.fired.includes('missed'), !inBed, String(skip));
+  }
+});
+
+test('skipping nights from a watch is off to begin with, and explained in every language', () => {
+  const setting = manifest.drivers[0].settings.find(s => s.id === 'skip_watch_nights');
+  const languages = Object.keys(manifest.name).sort();
+  assert.strictEqual(setting.type, 'checkbox');
+  assert.strictEqual(setting.value, false);
+  for (const field of ['label', 'hint']) {
+    assert.deepStrictEqual(Object.keys(setting[field]).sort(), languages, field);
+    assert.strictEqual(new Set(Object.values(setting[field])).size, languages.length, field);
+  }
+});

@@ -1599,8 +1599,8 @@ test('advanced settings hold only what the code reads, and the code reads only t
   const source = require('fs').readFileSync(require.resolve('../drivers/sleep_analyzer/device'), 'utf8');
   const read = new Set([...source.matchAll(/getSetting\('([^']+)'\)/g)].map(match => match[1]));
   const offered = manifest.drivers[0].settings.flatMap(setting => setting.children || [setting]).map(({ id }) => id);
-  assert.deepEqual(offered, ['min_night_minutes']);
-  assert.deepEqual([...read], offered);
+  assert.deepEqual(offered, ['min_night_minutes', 'skip_watch_nights']);
+  assert.deepEqual([...read].sort(), offered);
 });
 
 test('the messages on the device exist in every language, with both times', () => {
