@@ -83,8 +83,10 @@ Withings in the meantime, and rebuilds the subscriptions by itself. "Last bed ev
 the device shows the time of the last one that came in, as Withings stamped it.
 
 "An out-of-bed event went missing" fires when Withings has scored a night that
-no out-of-bed notification arrived for. It waits until half an hour after the night
-ended, since the notification can still be on its way. The app corrects the state itself at
+no out-of-bed notification arrived for. It waits until Withings has closed the night,
+which it does about two hours after the end, since a night can go on until then. (If
+Withings closes it sooner, the app still gives the notification half an hour to arrive.)
+The app corrects the state itself at
 that moment, silently, because replaying the transition as live would run a
 morning routine hours late. The trigger exists for the things that must simply
 be true regardless, such as a sleeping flag, and it carries the time Withings
