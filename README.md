@@ -51,6 +51,7 @@ described in [Run your own copy](docs/SELF_HOSTING.md).
 <p>
   <a href="docs/screenshots/device.png"><img src="docs/screenshots/device.png" alt="Bed presence" width="250"></a>
   <a href="docs/screenshots/sleep-data.png"><img src="docs/screenshots/sleep-data.png" alt="Sleep data" width="250"></a>
+  <a href="docs/screenshots/maintenance.png"><img src="docs/screenshots/maintenance.png" alt="Buttons under Maintenance in the device settings" width="420"></a>
 </p>
 
 The times and sleep values shown are sample data.
