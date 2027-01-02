@@ -136,6 +136,14 @@ const UNFINISHED_MS = 2 * 60 * 60 * 1000;
 /** How long after an outage a mat that has just got its power back may still be finding its feet. */
 const SETTLING_MS = 10 * 60 * 1000;
 
+/**
+ * A mat that gets its power back calibrates first. Seven minutes later, with someone
+ * lying still in the bed, one said that the bed was empty, and two minutes after that
+ * that it was not. So when Homey has just started as well, a bed-out waits a little.
+ */
+const JUST_STARTED_MS = 20 * 60 * 1000;
+const BED_OUT_WAIT_MS = 4 * 60 * 1000;
+
 /** The buttons under maintenance in the device settings, and what each one does. */
 const BUTTONS = {
   'button.set_in_bed': device => device._correctBedState(true),
@@ -201,6 +209,10 @@ class SleepAnalyzerDevice extends Homey.Device {
 
     await this._rememberSilence();
     this._startTimers();
+    // A timer, since the clock can be wrong until Homey has been online for a while.
+    this._justStarted = true;
+    this._startedTimer = this.homey.setTimeout(() => { this._justStarted = false; }, JUST_STARTED_MS);
+    if (this.getStoreValue('waitingBedOutMs')) this._waitWithBedOut();
     await this._updateDurations();
 
     // Do not block onInit on the network; a failure here must not leave the
@@ -764,10 +776,46 @@ class SleepAnalyzerDevice extends Homey.Device {
     this.log(`Webhook: appli ${event.appli}, ${event.inBed ? 'in bed' : 'out of bed'}, ${delivery}`);
 
     await this._recordEvent(verdict.key, eventMs);
+
+    if (!event.inBed && this._justStarted) {
+      this.log('Homey has just started, so the mat may have as well. Waiting to see if it takes this back.');
+      await this.setStoreValue('waitingBedOutMs', eventMs).catch(this.error);
+      this._waitWithBedOut();
+      return;
+    }
+
+    // Nobody left the bed, and nobody got into it. That also settles what an outage left in doubt.
+    if (event.inBed && await this._forgetBedOut()) {
+      this.log('The mat has taken the bed-out back.');
+      if (this.getCapabilityValue('withings_in_bed') === true) await this._bedStatusKnown(eventMs, GAP_WORTH_TELLING_MS);
+    }
+
+    await this._applyBedEvent(event.inBed, eventMs);
+  }
+
+  async _applyBedEvent(inBed, eventMs) {
     const newerMs = Math.max(this._toldMs, Number(this.getStoreValue('summarySeenMs')) || 0);
     if (eventMs < newerMs) this.log('A button, a Flow or a scored night has said how the bed is since then, so that stays.');
-    else await this._setBedState(event.inBed, eventMs, { fromMat: true });
-    if (!event.inBed) await this._rememberBedOut(eventMs);
+    else await this._setBedState(inBed, eventMs, { fromMat: true });
+    if (!inBed) await this._rememberBedOut(eventMs);
+  }
+
+  /** Stored, so that a bed-out which waits when the app stops is not lost. */
+  _waitWithBedOut() {
+    if (this._bedOutTimer) this.homey.clearTimeout(this._bedOutTimer);
+    this._bedOutTimer = this.homey.setTimeout(() => this._inTurn(async () => {
+      const eventMs = Number(this.getStoreValue('waitingBedOutMs'));
+      if (await this._forgetBedOut()) await this._applyBedEvent(false, eventMs);
+    }).catch(err => this.error('Could not handle a bed-out that waited:', err)), BED_OUT_WAIT_MS);
+  }
+
+  /** @returns {Promise<boolean>} Whether there was a bed-out waiting. */
+  async _forgetBedOut() {
+    if (this._bedOutTimer) this.homey.clearTimeout(this._bedOutTimer);
+    this._bedOutTimer = null;
+    if (!this.getStoreValue('waitingBedOutMs')) return false;
+    await this.unsetStoreValue('waitingBedOutMs').catch(this.error);
+    return true;
   }
 
   /** Persisted so a restart cannot replay an event Withings retries afterwards. */
@@ -1936,6 +1984,8 @@ class SleepAnalyzerDevice extends Homey.Device {
     if (this._summaryTimer) this.homey.clearInterval(this._summaryTimer);
     if (this._noticeTimer) this.homey.clearTimeout(this._noticeTimer);
     if (this._catchUpTimer) this.homey.clearTimeout(this._catchUpTimer);
+    if (this._startedTimer) this.homey.clearTimeout(this._startedTimer);
+    if (this._bedOutTimer) this.homey.clearTimeout(this._bedOutTimer);
     for (const timer of this._chaseTimers || []) this.homey.clearTimeout(timer);
     this._chaseTimers = [];
 
@@ -1945,6 +1995,8 @@ class SleepAnalyzerDevice extends Homey.Device {
     this._summaryTimer = null;
     this._noticeTimer = null;
     this._catchUpTimer = null;
+    this._startedTimer = null;
+    this._bedOutTimer = null;
   }
 
   async onUninit() {

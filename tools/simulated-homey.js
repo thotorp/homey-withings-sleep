@@ -307,7 +307,7 @@ function makeHome(t, { now = at('12:00'), configured = true } = {}) {
 
   /** Attempts to get the notifications back that are planned. */
   home.retries = () => home.timers.filter(timer => !timer.every && timer.due - Date.now() <= 30 * MINUTE
-    && timer !== home.device._catchUpTimer).length;
+    && timer !== home.device._catchUpTimer && timer !== home.device._startedTimer).length;
 
   return home;
 }

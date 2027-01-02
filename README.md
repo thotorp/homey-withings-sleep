@@ -62,7 +62,7 @@ The times and sleep values shown are sample data.
 | Trigger | Someone gets into bed |
 | Trigger | Someone gets out of bed |
 | Trigger | An out-of-bed event went missing |
-| Trigger | The Withings notification subscription is lost |
+| Trigger | Withings stopped sending bed notifications |
 | Trigger | A new sleep summary is available |
 | Trigger | The Withings connection needs authorizing again |
 | Condition | Someone is / isn't in bed |
@@ -100,6 +100,11 @@ and the bed is emptied with someone still in it, getting up starts its Flows all
 If nothing has corrected a lost get-up, the device still says "In bed" the next evening.
 Getting into bed after more than twelve hours in it therefore counts as a new night, and
 starts its Flows.
+
+After a power cut the mat calibrates, and can say that the bed is empty while someone lies
+in it. So for the first 20 minutes after Homey or the app has started, a get-up waits four
+minutes before it counts. If the mat takes it back, nothing starts. A power cut at the mat
+alone cannot be seen from Homey.
 
 If you also sleep with a Withings watch, its nights arrive in the same list as those from
 the mat. "Skip nights from a watch" in the advanced settings of the device leaves them out.

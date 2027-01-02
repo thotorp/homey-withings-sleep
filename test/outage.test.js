@@ -1335,3 +1335,97 @@ test('what was seen before the outage does not make old data new', async t => {
   assert.equal(home.values.withings_in_bed, true);
   assert.match(home.warning, /^Homey got no bed notifications/, 'they have got up in the meantime');
 });
+
+// --- a mat that calibrates after a power cut -------------------------------
+
+/** Asleep since 23:00 when the power goes at 02:00. Homey is back at 02:03. */
+const cutAtNight = async t => {
+  const home = await evening(t);
+  await home.waitUntil('23:00');
+  await home.bedEvent(true);
+  await home.wait(3 * HOUR);
+  home.powerCut();
+  t.mock.timers.setTime(Date.now() + 3 * MINUTE);
+  await home.start();
+  return home;
+};
+
+test('a mat that wrongly says the bed is empty after a power cut, and takes it back, starts nothing', async t => {
+  const home = await cutAtNight(t);
+  await home.wait(5 * MINUTE);
+  await home.bedEvent(false);
+  assert.equal(home.values.withings_in_bed, true);
+  await home.wait(131 * SECOND);
+  await home.bedEvent(true);
+  await home.wait(HOUR);
+  assert.deepEqual(home.flows, ['in']);
+  assert.equal(home.values.withings_in_bed, true);
+  assert.equal(home.values.withings_bedtime, '23:00');
+  assert.equal(home.values.withings_bed_trips, 0);
+
+  await home.bedEvent(false);
+  assert.deepEqual(home.flows, ['in', 'out'], 'later on, a get-up counts at once');
+});
+
+test('also when the outage was long enough to tell about', async t => {
+  const home = await evening(t);
+  await home.waitUntil('23:00');
+  await home.bedEvent(true);
+  await home.wait(HOUR);
+  home.powerCut();
+  t.mock.timers.setTime(Date.now() + 20 * MINUTE);
+  await home.start();
+  await home.wait(12 * MINUTE);
+  assert.match(home.warning, /^Homey got no bed notifications/);
+  await home.bedEvent(false);
+  await home.wait(2 * MINUTE);
+  await home.bedEvent(true);
+  await home.wait(HOUR);
+  assert.deepEqual(home.flows, ['in']);
+  assert.equal(home.values.withings_bedtime, '23:00');
+  assert.equal(home.warning, null);
+});
+
+test('a real get-up just after a start counts four minutes later, from when it happened', async t => {
+  const home = await cutAtNight(t);
+  await home.wait(5 * MINUTE);
+  const upAt = Date.now();
+  await home.bedEvent(false);
+  await home.wait(4 * MINUTE - SECOND);
+  assert.deepEqual(home.flows, ['in']);
+  await home.wait(2 * SECOND);
+  assert.deepEqual(home.flows, ['in', 'out']);
+  assert.equal(home.values.withings_in_bed, false);
+  assert.equal(home.store.stateSince, upAt);
+});
+
+test('a get-up that waits when the app stops is not lost', async t => {
+  const home = await cutAtNight(t);
+  await home.wait(5 * MINUTE);
+  await home.bedEvent(false);
+  home.powerCut();
+  await home.start();
+  await home.wait(5 * MINUTE);
+  assert.deepEqual(home.flows, ['in', 'out']);
+  assert.equal(home.store.waitingBedOutMs, undefined);
+});
+
+test('a button or a Flow does not wait, and decides over a get-up that does', async t => {
+  const home = await cutAtNight(t);
+  await home.wait(5 * MINUTE);
+  await home.bedEvent(false);
+  await home.runCard('out_of_bed');
+  assert.deepEqual(home.flows, ['in', 'out']);
+  await home.wait(MINUTE);
+  await home.runCard('in_bed');
+  await home.wait(HOUR);
+  assert.deepEqual(home.flows, ['in', 'out', 'in']);
+  assert.equal(home.values.withings_in_bed, true);
+});
+
+test('a get-up counts at once when Homey has been on for 20 minutes', async t => {
+  const home = await cutAtNight(t);
+  await home.wait(21 * MINUTE);
+  await home.bedEvent(false);
+  assert.deepEqual(home.flows, ['in', 'out']);
+});

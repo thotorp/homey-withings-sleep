@@ -1095,7 +1095,7 @@
         },
         "hint": {
           "en": "Also starts for a trip out of bed at night, so add a time if it is meant for the morning. The notification can take a few minutes. If it never arrives, the app corrects the status without starting this card, and \"An out-of-bed event went missing\" starts instead.",
-          "no": "Starter også ved en tur ut av sengen om natten, så legg til et klokkeslett hvis det gjelder morgenen. Varselet kan ta noen minutter. Kommer det aldri, retter appen statusen uten å starte dette kortet, og da starter «En oppstigning kom aldri fram» i stedet.",
+          "no": "Starter også ved en tur ut av sengen om natten, så legg til et klokkeslett hvis det gjelder morgenen. Varselet kan ta noen minutter. Kommer det aldri, retter appen statusen uten å starte dette kortet, og da starter «Varselet om at noen sto opp, kom aldri» i stedet.",
           "nl": "Start ook als iemand 's nachts even uit bed gaat, dus voeg een tijd toe als het voor de ochtend bedoeld is. De melding kan een paar minuten duren. Komt die nooit aan, dan corrigeert de app de status zonder deze kaart te starten en start \"Een uit-bed-melding is nooit aangekomen\".",
           "de": "Startet auch, wenn nachts jemand kurz aufsteht. Füge eine Uhrzeit hinzu, wenn es um den Morgen geht. Die Meldung kann einige Minuten dauern. Kommt sie nie an, korrigiert die App den Status, ohne diese Karte zu starten, und stattdessen startet „Eine Aufsteh-Meldung ist nie angekommen“.",
           "fr": "Se lance aussi quand quelqu'un se lève la nuit : ajoutez une heure si c'est pour le matin. La notification peut prendre quelques minutes. Si elle n'arrive jamais, l'app corrige l'état sans lancer cette carte, et « Une notification de lever n'est jamais arrivée » se lance à la place.",
@@ -1135,7 +1135,7 @@
         "id": "withings_bed_out_missed",
         "title": {
           "en": "An out-of-bed event went missing: bed status corrected, missed notification, missing out of bed, get-up missed, missed event",
-          "no": "En oppstigning kom aldri fram: ute av sengen mangler, sto opp uten varsel, sengestatus rettet, varselet kom ikke, varsel mangler, mistet varsel",
+          "no": "Varselet om at noen sto opp, kom aldri: oppstigning kom aldri fram, ute av sengen mangler, sto opp uten varsel, sengestatus rettet, varselet kom ikke, varsel mangler, mistet varsel",
           "nl": "Een uit-bed-melding is nooit aangekomen: bedstatus gecorrigeerd, gemiste melding, melding gemist, opstaan gemist",
           "de": "Eine Aufsteh-Meldung ist nie angekommen: Bettstatus korrigiert, Aufstehen verpasst, verpasste Meldung, Meldung fehlt",
           "fr": "Une notification de lever n'est jamais arrivée : notification manquée, état du lit corrigé, événement manqué, lever manqué",
@@ -1214,7 +1214,7 @@
         ],
         "titleFormatted": {
           "en": "An out-of-bed event went missing",
-          "no": "En oppstigning kom aldri fram",
+          "no": "Varselet om at noen sto opp, kom aldri",
           "nl": "Een uit-bed-melding is nooit aangekomen",
           "de": "Eine Aufsteh-Meldung ist nie angekommen",
           "fr": "Une notification de lever n'est jamais arrivée",
@@ -1231,19 +1231,19 @@
       {
         "id": "withings_subscription_lost",
         "title": {
-          "en": "The Withings notification subscription is lost: notifications stopped, notifications lost, no notifications, webhook lost",
-          "no": "Withings-varslingsabonnementet mistes: abonnement mistet, varsling mistet, varsler stoppet, mister varsler, ingen varsler, webhook",
-          "nl": "Het meldingsabonnement van Withings is verloren: abonnement verloren, meldingen gestopt, geen meldingen, webhook",
-          "de": "Das Withings-Benachrichtigungsabonnement ist verloren gegangen: Benachrichtigungen gestoppt, keine Benachrichtigungen, Abonnement verloren, Webhook",
-          "fr": "L'abonnement aux notifications Withings est perdu : notifications arrêtées, aucune notification, abonnement perdu, webhook",
-          "it": "La sottoscrizione alle notifiche Withings è andata persa: notifiche interrotte, sottoscrizione persa, nessuna notifica, webhook",
-          "sv": "Prenumerationen på Withings-notiser har gått förlorad: prenumeration förlorad, notiser har slutat, inga notiser, webhook",
-          "es": "Se pierde la suscripción de notificaciones de Withings: notificaciones detenidas, suscripción perdida, sin notificaciones, webhook",
-          "da": "Abonnementet på Withings-notifikationer går tabt: notifikationer stoppet, ingen notifikationer, abonnement tabt, webhook",
-          "ru": "Подписка на уведомления Withings потеряна: уведомления прекратились, потеряна подписка, нет уведомлений, webhook",
-          "pl": "Utracono subskrypcję powiadomień Withings: powiadomienia zatrzymane, utracona subskrypcja, brak powiadomień, webhook",
-          "ko": "Withings 알림 구독이 끊겼을 때: webhook, 알림 중단, 알림 없음, 구독 끊김",
-          "ar": "فُقد اشتراك إشعارات Withings: لا توجد إشعارات، توقف الإشعارات، فقدان الاشتراك، webhook"
+          "en": "Withings stopped sending bed notifications: The Withings notification subscription is lost, notifications stopped, notifications lost, no notifications, webhook lost",
+          "no": "Withings sluttet å sende sengevarsler: Withings-varslingsabonnementet mistes, abonnement mistet, varsling mistet, varsler stoppet, mister varsler, ingen varsler, webhook",
+          "nl": "Withings stuurt geen bedmeldingen meer: Het meldingsabonnement van Withings is verloren, abonnement verloren, meldingen gestopt, geen meldingen, webhook",
+          "de": "Withings sendet keine Bettmeldungen mehr: Das Withings-Benachrichtigungsabonnement ist verloren gegangen, Benachrichtigungen gestoppt, keine Benachrichtigungen, Abonnement verloren, Webhook",
+          "fr": "Withings n'envoie plus les notifications du lit : L'abonnement aux notifications Withings est perdu, notifications arrêtées, aucune notification, abonnement perdu, webhook",
+          "it": "Withings ha smesso di inviare le notifiche del letto: La sottoscrizione alle notifiche Withings è andata persa, notifiche interrotte, sottoscrizione persa, nessuna notifica, webhook",
+          "sv": "Withings slutade skicka sängnotiser: Prenumerationen på Withings-notiser har gått förlorad, prenumeration förlorad, notiser har slutat, inga notiser, webhook",
+          "es": "Withings ha dejado de enviar notificaciones de la cama: Se pierde la suscripción de notificaciones de Withings, notificaciones detenidas, suscripción perdida, sin notificaciones, webhook",
+          "da": "Withings holdt op med at sende sengenotifikationer: Abonnementet på Withings-notifikationer går tabt, notifikationer stoppet, ingen notifikationer, abonnement tabt, webhook",
+          "ru": "Withings перестал отправлять уведомления о кровати: Подписка на уведомления Withings потеряна, уведомления прекратились, потеряна подписка, нет уведомлений, webhook",
+          "pl": "Withings przestał wysyłać powiadomienia z łóżka: Utracono subskrypcję powiadomień Withings, powiadomienia zatrzymane, utracona subskrypcja, brak powiadomień, webhook",
+          "ko": "Withings가 침대 알림을 더 이상 보내지 않을 때: Withings 알림 구독이 끊겼을 때, webhook, 알림 중단, 알림 없음, 구독 끊김",
+          "ar": "توقف Withings عن إرسال إشعارات السرير: فُقد اشتراك إشعارات Withings، لا توجد إشعارات، توقف الإشعارات، فقدان الاشتراك، webhook"
         },
         "hint": {
           "en": "Starts when a check finds that Withings no longer has the subscription. The app has then already created it again, so there is nothing you need to do. Events from before that may be missing. The app checks every hour.",
@@ -1268,19 +1268,19 @@
           }
         ],
         "titleFormatted": {
-          "en": "The Withings notification subscription is lost",
-          "no": "Withings-varslingsabonnementet mistes",
-          "nl": "Het meldingsabonnement van Withings is verloren",
-          "de": "Das Withings-Benachrichtigungsabonnement ist verloren gegangen",
-          "fr": "L'abonnement aux notifications Withings est perdu",
-          "it": "La sottoscrizione alle notifiche Withings è andata persa",
-          "sv": "Prenumerationen på Withings-notiser har gått förlorad",
-          "es": "Se pierde la suscripción de notificaciones de Withings",
-          "da": "Abonnementet på Withings-notifikationer går tabt",
-          "ru": "Подписка на уведомления Withings потеряна",
-          "pl": "Utracono subskrypcję powiadomień Withings",
-          "ko": "Withings 알림 구독이 끊겼을 때",
-          "ar": "فُقد اشتراك إشعارات Withings"
+          "en": "Withings stopped sending bed notifications",
+          "no": "Withings sluttet å sende sengevarsler",
+          "nl": "Withings stuurt geen bedmeldingen meer",
+          "de": "Withings sendet keine Bettmeldungen mehr",
+          "fr": "Withings n'envoie plus les notifications du lit",
+          "it": "Withings ha smesso di inviare le notifiche del letto",
+          "sv": "Withings slutade skicka sängnotiser",
+          "es": "Withings ha dejado de enviar notificaciones de la cama",
+          "da": "Withings holdt op med at sende sengenotifikationer",
+          "ru": "Withings перестал отправлять уведомления о кровати",
+          "pl": "Withings przestał wysyłać powiadomienia z łóżka",
+          "ko": "Withings가 침대 알림을 더 이상 보내지 않을 때",
+          "ar": "توقف Withings عن إرسال إشعارات السرير"
         }
       },
       {
