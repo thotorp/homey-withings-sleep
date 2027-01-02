@@ -240,7 +240,7 @@ test('a subscription that has never once delivered is still caught', () => {
 
 test('a morning report is still seen by a renewal that runs hours later', () => {
   // A night can go unseen when the mat reports at wake-up and the next
-  // six-hourly renewal comes too late for a six-hour window. A day covers it.
+  // check every six hours comes too late for a six-hour window. A day covers it.
   const now = BROKEN_NIGHT.nowMs;
   assert.strictEqual(isDeliveryBroken({
     reportedAtMs: now - 10 * HOUR,

@@ -93,6 +93,7 @@
     "working": "Bezig met opvragen bij Withings. Dit duurt meestal een paar seconden.",
     "night": "De nieuwste nacht van Withings is opgehaald, van __from__ tot __to__.",
     "no_night": "Withings heeft geen voltooide nacht van de afgelopen twee dagen.",
+    "night_unfinished": "Withings heeft de nieuwste nacht nog niet voltooid. De app probeert het vanzelf opnieuw.",
     "bed_emptied": "De status stond nog op \"In bed\" en is nu \"Uit bed\". Flows met de kaart \"Iemand stapt uit bed\" zijn niet gestart.",
     "night_failed": "De nacht kon niet bij Withings worden opgehaald. De app probeert het binnen een uur opnieuw.",
     "connected": "De bedmeldingen zijn verbonden.",

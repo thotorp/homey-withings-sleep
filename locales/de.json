@@ -93,6 +93,7 @@
     "working": "Withings wird abgefragt. Das dauert meist einige Sekunden.",
     "night": "Die neueste Nacht von Withings wurde geladen, vom __from__ bis __to__.",
     "no_night": "Withings hat keine abgeschlossene Nacht aus den letzten zwei Tagen.",
+    "night_unfinished": "Withings hat die neueste Nacht noch nicht abgeschlossen. Die App versucht es von selbst erneut.",
     "bed_emptied": "Der Status stand noch auf „Im Bett“ und ist jetzt „Nicht im Bett“. Flows mit der Karte „Jemand steht aus dem Bett auf“ wurden nicht gestartet.",
     "night_failed": "Die Nacht konnte nicht von Withings geladen werden. Die App versucht es innerhalb einer Stunde erneut.",
     "connected": "Die Bettmeldungen sind verbunden.",

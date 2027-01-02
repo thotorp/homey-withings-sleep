@@ -93,6 +93,7 @@
     "working": "Asking Withings. This usually takes a few seconds.",
     "night": "Fetched the newest night Withings has, from __from__ to __to__.",
     "no_night": "Withings has no finished night from the last two days.",
+    "night_unfinished": "Withings has not finished the newest night yet. The app tries again by itself.",
     "bed_emptied": "The status was still \"In bed\" and is now \"Out of bed\". Flows with the card \"Someone gets out of bed\" have not been started.",
     "night_failed": "Could not fetch the night from Withings. The app tries again within an hour.",
     "connected": "The bed notifications are connected.",

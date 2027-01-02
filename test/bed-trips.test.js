@@ -32,6 +32,7 @@ function makeDevice({ caps = {}, store = {} } = {}) {
     store: { ...store },
     homey: {
       __: key => key,
+      app: { hasWebhookConfig: true },
       clock: { getTimezone: () => 'Europe/Oslo' },
       setTimeout: () => ({}),
       clearTimeout: () => {}
@@ -103,16 +104,19 @@ test('a missed morning bed-out does not carry last night into tonight', () => {
 
 test('a restart just after getting up does not invent a return', async () => {
   const out = Date.now() - 2 * 60000;
-  const poll = async enddate => {
+  const poll = async (...endings) => {
     const device = makeDevice({ caps: { withings_in_bed: false, [TRIPS]: 1 }, store: { stateSince: out, lastBedOutMs: out } });
-    device.api = { getSleepSeries: async () => [{ enddate }] };
     device.setAvailable = async () => {};
-    await device._poll();
+    for (const secondsAfter of endings) {
+      device.api = { getSleepSeries: async () => [{ enddate: Math.floor(out / 1000) + secondsAfter }] };
+      await device._poll();
+    }
     return device.caps;
   };
 
-  assert.deepStrictEqual(await poll(Math.floor(out / 1000)), { withings_in_bed: false, [TRIPS]: 1 });
-  const back = await poll(Math.floor(out / 1000) + 90);
+  assert.deepStrictEqual(await poll(0, 0), { withings_in_bed: false, [TRIPS]: 1 });
+  assert.deepStrictEqual(await poll(30, 30), { withings_in_bed: false, [TRIPS]: 1 }, 'the last of the data, a little late');
+  const back = await poll(60, 120);
   assert.strictEqual(back.withings_in_bed, true);
   assert.strictEqual(back[TRIPS], 2);
 });

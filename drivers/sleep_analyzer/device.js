@@ -60,14 +60,39 @@ function carriesWithingsFields(payload) {
 /** How long an accepted bed event vouches for the webhook still working. */
 const WEBHOOK_TRUSTED_MS = 30 * 60 * 60 * 1000;
 
-/** How often to ask Withings whether a newer scored night has appeared. */
+/**
+ * How often to ask Withings whether a newer scored night has appeared, and how
+ * often while someone is in bed. If the get-up is lost, that night is the first
+ * thing to tell. It is there within hours, so an older status is left at that.
+ */
 const SUMMARY_SWEEP_MS = 60 * 60 * 1000;
+const SUMMARY_SWEEP_SOON_MS = 15 * 60 * 1000;
+const STAY_LIMIT_MS = 24 * 60 * 60 * 1000;
 
 /** How often to make sure that Withings still has the bed subscriptions. */
-const RENEW_MS = 6 * 60 * 60 * 1000;
+const RENEW_MS = 60 * 60 * 1000;
 
-/** How often to ask Withings about the bed while no bed events come in. */
+/**
+ * How long they are taken to be in place when Withings does not answer. It is down
+ * now and then, and that says nothing about them.
+ */
+const SUBSCRIPTIONS_TRUSTED_MS = 2 * 60 * 60 * 1000;
+
+/** How often to start the Flow about a sign-in that has lapsed, until it is renewed. */
+const SIGN_IN_REMINDER_MS = 6 * 60 * 60 * 1000;
+
+/** How often, at most, to hold them against what the mat itself has reported. */
+const SECOND_OPINION_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * How often to ask Withings about the bed after a start, and for as long as the
+ * answers hold anything. Most mats have none while someone is in bed, so the rest
+ * of the time it is no more than a long shot, also through a three week holiday.
+ * The same goes when Withings has not answered the first ones.
+ */
 const POLL_MS = 60 * 1000;
+const POLL_QUIET_MS = 15 * 60 * 1000;
+const FIRST_POLLS = 10;
 
 /**
  * How recent sleep data has to be to mean that someone is in bed. Withings is
@@ -80,9 +105,9 @@ const BED_WINDOW_SECONDS = 300;
  * Waits between attempts to set up Homey's webhook, the last one repeating. No
  * bed event gets here without it, and those from before are never sent again.
  * After a power cut Homey is often up minutes before the internet, so the first
- * ten minutes are spent trying often.
+ * ten minutes are spent trying often. Withings is not asked.
  */
-const WEBHOOK_RETRY_MS = [...Array(20).fill(30), 60, 120, 300].map(seconds => seconds * 1000);
+const WEBHOOK_RETRY_MS = [...Array(20).fill(30), 60, 120].map(seconds => seconds * 1000);
 
 /**
  * The same when it is Withings that does not answer. Every installation shares
@@ -92,6 +117,24 @@ const WITHINGS_RETRY_MS = [60, 120, 300, 600, 1800].map(seconds => seconds * 100
 
 /** A plain restart takes two or three minutes and is not worth a message. */
 const GAP_WORTH_TELLING_MS = 5 * 60 * 1000;
+
+/**
+ * Within this time of an outage, each device asks Withings what it may have missed. At
+ * a moment of its own: an outage at Homey's cloud ends for everyone at once.
+ */
+const CATCH_UP_MS = 10 * 60 * 1000;
+
+/**
+ * How long a get-up can still be on its way. A scored night that empties the bed
+ * before it gets here would keep its Flows from ever starting.
+ */
+const GET_UP_LATE_MS = 30 * 60 * 1000;
+
+/** How long after its end a night that Withings has not finished may still be added to. */
+const UNFINISHED_MS = 2 * 60 * 60 * 1000;
+
+/** How long after an outage a mat that has just got its power back may still be finding its feet. */
+const SETTLING_MS = 10 * 60 * 1000;
 
 /** The buttons under maintenance in the device settings, and what each one does. */
 const BUTTONS = {
@@ -157,12 +200,11 @@ class SleepAnalyzerDevice extends Homey.Device {
     }
 
     await this._rememberSilence();
-    await this._setupWebhook();
     this._startTimers();
     await this._updateDurations();
 
     // Do not block onInit on the network; a failure here must not leave the
-    // device permanently unavailable.
+    // device permanently unavailable. This sets up the webhook first.
     this.renewSubscriptions()
       .catch(err => this.error('Initial subscribe failed:', err))
       .then(() => this._probeProfile());
@@ -440,10 +482,55 @@ class SleepAnalyzerDevice extends Homey.Device {
     await this.setStoreValue('silentSinceMs', lastAlive || Date.now()).catch(this.error);
   }
 
-  /** Without bed notifications for long enough that the bed status is in doubt. */
+  /**
+   * The same while Homey keeps running: the app has found out that nothing from
+   * outside gets here any more. From here on it goes as after a start without
+   * internet. In its turn, since a renewal under way would end by saying that all
+   * is well.
+   *
+   * @param {number} heardMs When something last did.
+   * @param {number} deafMs When it should have again, and did not.
+   */
+  onWebhookLost({ heardMs, deafMs }) {
+    return this._inRenewalTurn(async () => {
+      if (this._stopped) return;
+
+      // One that waits for Withings would be in the way of the next ones.
+      this._cancelReconnect();
+      this._webhookUrl = null;
+
+      // If Withings cannot be reached either, what live data shows after that is found,
+      // and not seen, as after a start.
+      this._reconciled = false;
+      this._polledEndMs = undefined;
+
+      // Already there when the last outage is not over yet for this device.
+      if (!this.getStoreValue('silentSinceMs')) {
+        await this.setStoreValue('silentSinceMs', heardMs).catch(this.error);
+        await this.setStoreValue('deafSinceMs', deafMs).catch(this.error);
+      }
+      await this._renew();
+    });
+  }
+
+  /** Messages get here again. No need to wait for the next attempt. */
+  reconnectNow() {
+    if (!this._reconnectTimer) return;
+    this._cancelReconnect();
+    this.renewSubscriptions().catch(err => this.error('Reconnect failed:', err));
+  }
+
+  /**
+   * Without bed notifications for long enough that the bed status is in doubt. Some
+   * minutes can pass before it is noticed, and those do not count: they would turn
+   * every restart of the router into a message.
+   */
   get _silentTooLong() {
-    const since = Number(this.getStoreValue('silentSinceMs')) || Date.now();
-    return Date.now() - since >= GAP_WORTH_TELLING_MS;
+    const sinceMs = Math.max(
+      Number(this.getStoreValue('silentSinceMs')) || Date.now(),
+      Number(this.getStoreValue('deafSinceMs')) || 0
+    );
+    return Date.now() - sinceMs >= GAP_WORTH_TELLING_MS;
   }
 
   /**
@@ -464,22 +551,38 @@ class SleepAnalyzerDevice extends Homey.Device {
     }
 
     await this.unsetStoreValue('silentSinceMs').catch(this.error);
+    await this.unsetStoreValue('deafSinceMs').catch(this.error);
+    if (this._stopped) return;
+
+    // The newest night may tell what happened in the meantime, and so may live data. That
+    // is asked for again if it was given up, which it is after some minutes without internet.
+    if (this._catchUpTimer) this.homey.clearTimeout(this._catchUpTimer);
+    this._catchUpTimer = this.homey.setTimeout(() => {
+      if (!this._reconciled && this._polls >= FIRST_POLLS) this._polls = 0;
+      this._sweepForNewNight();
+    }, Math.random() * CATCH_UP_MS);
   }
 
   /**
    * The bed status is certain as of then, so a message that doubts it from before
-   * has to go. What happened later may still have gone unheard.
+   * has to go. What happened later may still have gone unheard: Withings sends a
+   * notification again an hour later, and after four, when Homey's cloud turned it away.
+   *
+   * @param {number} [asOfMs]
+   * @param {number} [slackMs] How much later than that is as good as the same.
+   * @returns {Promise<boolean>} Whether there was a doubt that is settled now.
    */
-  async _bedStatusKnown(asOfMs = Date.now()) {
+  async _bedStatusKnown(asOfMs = Date.now(), slackMs = 0) {
     if (asOfMs > (Number(this.getStoreValue('silentSinceMs')) || Infinity)) {
       await this.setStoreValue('silentSinceMs', asOfMs).catch(this.error);
     }
 
     const unheard = this.getStoreValue('unheard');
-    if (!unheard || asOfMs < unheard.toMs) return;
+    if (!unheard || asOfMs + slackMs < unheard.toMs) return false;
 
     await this.unsetStoreValue('unheard').catch(this.error);
     await this._showWarning();
+    return true;
   }
 
   /** Null unless the bed status is in doubt. */
@@ -539,14 +642,8 @@ class SleepAnalyzerDevice extends Homey.Device {
       return;
     }
 
-    const webhookId = this.homey.app.webhookId;
-
     try {
-      const homeyId = await this.homey.cloud.getHomeyId();
-
-      // Exactly the shape Homey's webhook dialog prints, trailing slash and
-      // all: this string must also be registered verbatim at Withings.
-      const url = `https://webhooks.athom.com/webhook/${webhookId}/?homey=${homeyId}`;
+      const url = await this.homey.app.webhookUrl();
 
       // The app owns the one webhook and hands every delivery to each device;
       // see subscribeWebhook in app.js for why a per-device registration
@@ -557,13 +654,14 @@ class SleepAnalyzerDevice extends Homey.Device {
       // that another attempt is needed if this one fails.
       this._webhookUrl = url;
       this._reconnectAttempts = 0;
-      await this._endSilence();
+      // In turn with a bed event, which settles the same things.
+      await this._inTurn(() => this._endSilence());
 
       // The URL carries the webhook id and this Homey's id. Neither is a
       // secret on its own, but the app log is not the place for either.
       this.log(`Webhook ready for mat ${tag(this.getStoreValue('deviceId'))}.`);
     } catch (err) {
-      this.error(`Webhook setup failed, polling only (${err.message}).`);
+      this._logRepeating('webhook', err.message, `Webhook setup failed (${err.message}).`);
       this._webhookUrl = null;
     }
   }
@@ -668,7 +766,7 @@ class SleepAnalyzerDevice extends Homey.Device {
     await this._recordEvent(verdict.key, eventMs);
     const newerMs = Math.max(this._toldMs, Number(this.getStoreValue('summarySeenMs')) || 0);
     if (eventMs < newerMs) this.log('A button, a Flow or a scored night has said how the bed is since then, so that stays.');
-    else await this._setBedState(event.inBed, eventMs);
+    else await this._setBedState(event.inBed, eventMs, { fromMat: true });
     if (!event.inBed) await this._rememberBedOut(eventMs);
   }
 
@@ -728,21 +826,15 @@ class SleepAnalyzerDevice extends Homey.Device {
   }
 
   /**
-   * Chase the summary after getting up.
-   *
-   * Withings scores a night some time after it ends, and there is no way to
-   * ask when that will be. Rather than poll all day, try a few times with
-   * growing gaps and stop as soon as a night newer than the bed-out appears.
-   */
-  /**
-   * Hourly look for a night Withings has scored since the last one we showed.
+   * Regular look for a night Withings has scored since the last one we showed.
    *
    * Announcing is what fires the summary Flow card, so it must happen once per
-   * night and not once per sweep. Asking only for a night newer than the one
+   * night and not once per look. Asking only for a night newer than the one
    * already on display is what makes that true: the same night comes back
-   * every hour until the next one is scored, and each of those is a no-op.
+   * every time until the next one is scored, and each of those is a no-op.
    */
   async _sweepForNewNight() {
+    this._sweptMs = Date.now();
     try {
       const seenMs = this._summarySeenMs || Number(this.getStoreValue('summarySeenMs')) || 0;
       await this._backfillLastNight({ announce: true, newerThanMs: seenMs + 1 });
@@ -753,15 +845,18 @@ class SleepAnalyzerDevice extends Homey.Device {
 
   /**
    * The same look, sooner than the hourly one, until the night of the stay that
-   * just ended is on display. A night from before it is shown on the way: that is
-   * the one to find when someone only sat down on the bed after getting up.
+   * just ended is on display. Withings scores a night some time after it ends, and
+   * there is no way to ask when that will be, so there are several looks.
    *
-   * @param {number} sinceMs When that stay began.
+   * A night from before that stay is shown on the way: that is the one to find when
+   * someone only sat down on the bed after getting up.
+   *
+   * @param {number} sinceMs The night they look for ended after this.
    */
   _scheduleSummaryChase(sinceMs) {
     for (const timer of this._chaseTimers || []) this.homey.clearTimeout(timer);
 
-    const delaysMinutes = [10, 30, 60, 120, 240];
+    const delaysMinutes = [10, 30, 60, 90, 120, 240];
     this._chaseTimers = delaysMinutes.map(minutes => this.homey.setTimeout(async () => {
       if (!(this._summarySeenMs > sinceMs)) await this._sweepForNewNight();
     }, minutes * 60 * 1000));
@@ -800,10 +895,15 @@ class SleepAnalyzerDevice extends Homey.Device {
    * something happening now. It does empty the bed when Withings has scored a
    * night that no bed-out arrived for.
    *
-   * @returns {Promise<?{startMs: number, endMs: number, emptiedBed: boolean}>}
-   *   The newest night Withings has scored, whether or not it was new here.
+   * @param {object} [options]
+   * @param {boolean} [options.announce] Starts the Flows for a night that is new here.
+   * @param {number} [options.newerThanMs] For a look that only a newer night matters to.
+   * @param {boolean} [options.byHand] Someone is waiting for the answer.
+   * @returns {Promise<?{startMs: number, endMs: number, emptiedBed: boolean, left: boolean}>}
+   *   The newest night Withings has scored, whether or not it was new here, and
+   *   whether it was left for a later look.
    */
-  async _backfillLastNight({ announce = false, newerThanMs = 0 } = {}) {
+  async _backfillLastNight({ announce = false, newerThanMs = 0, byHand = false } = {}) {
     const now = Date.now();
     const from = this._ymd(now - 2 * 24 * 3600 * 1000);
     const to = this._ymd(now);
@@ -820,6 +920,32 @@ class SleepAnalyzerDevice extends Homey.Device {
     // a count that is 0 two nights running looks as if it stopped updating.
     // This says when the figures were last read, whether or not they moved.
     await this._showMoment('withings_data_fetched', now);
+
+    // With someone in bed, as far as Homey knows, this night may have come before the
+    // get-up that ended it, or be one that goes on. A later look takes it.
+    const overMs = now - night.endMs;
+    const early = night.completed
+      ? !byHand && night.endMs > this._bedToldMs && overMs < GET_UP_LATE_MS
+      : overMs < UNFINISHED_MS;
+    if (early && this.getCapabilityValue('withings_in_bed') === true) {
+      this._logRepeating('backfill-early', String(night.completed), `Backfill: a night ended ${Math.round(overMs / 60000)} min ago`
+        + `${night.completed ? ', and the get-up may still be on its way' : ' as far as Withings knows yet'}. Left for a later look.`);
+      return { ...night, left: true };
+    }
+
+    // The bed was left when it ended, which settles any doubt from before that. Also on
+    // a mat that sends no bed events, or the message would stay there for good.
+    if (night.completed) {
+      await this._inTurn(async () => {
+        const settled = await this._bedStatusKnown(night.endMs);
+        // Whoever got in unheard may sleep on, as in a bed that a scored night empties, and
+        // getting up is to start its Flows. The time out of bed stays as it is, since the
+        // night may have been slept elsewhere, with a watch.
+        if (settled && this.getCapabilityValue('withings_in_bed') === false) {
+          await this.setStoreValue('missedBedOutMs', this.getStoreValue('stateSince')).catch(this.error);
+        }
+      });
+    }
 
     // The stored value counts too: after a restart whose first fetch failed it is
     // the only record of which night is on display.
@@ -875,7 +1001,8 @@ class SleepAnalyzerDevice extends Homey.Device {
 
     await this._writeMetrics(night.metrics);
 
-    this.log(`Backfill: last night was ${night.minutes} min, ${this._formatClock(night.startMs)} to ${this._formatClock(night.endMs)}.`);
+    this.log(`Backfill: last night was ${night.minutes} min, ${this._formatClock(night.startMs)} to ${this._formatClock(night.endMs)}`
+      + `${night.completed ? '' : ', and is not complete yet'}.`);
 
     if (isNew) {
       const m = night.metrics || {};
@@ -894,11 +1021,11 @@ class SleepAnalyzerDevice extends Homey.Device {
       }).catch(err => this.error('Summary trigger failed:', err.message));
     }
 
-    // A completed session that ended after the state last changed means the
-    // bed-out happened while nobody was listening: a power cut, an outage, or
-    // a webhook that never arrived. Withings has since scored the night, so it
-    // is safe to trust. Corrected silently, because the transition is history
-    // and replaying it as live would run automations hours late.
+    // A night that ended after the state last changed means that the bed-out
+    // happened while nobody was listening: a power cut, an outage, or a webhook
+    // that never arrived. One that may still go on was left for later above.
+    // Corrected silently, because the transition is history and replaying it as
+    // live would run automations hours late.
     //
     // Not when something newer says that someone is in bed, even if that was no
     // change when it came. A power cut at the mat ends a night like that.
@@ -906,19 +1033,15 @@ class SleepAnalyzerDevice extends Homey.Device {
     let emptiedBed = false;
     await this._inTurn(async () => {
       since = Number(this.getStoreValue('stateSince')) || 0;
-      const heardMs = Math.max(since, this._toldMs, Number(this.getStoreValue('lastEventMs')) || 0);
       const inBed = this.getCapabilityValue('withings_in_bed');
-      emptiedBed = inBed === true && night.endMs > heardMs;
+      emptiedBed = inBed === true && night.endMs > this._bedToldMs;
       if (emptiedBed) await this._setBedState(false, night.endMs, { silent: true });
-      // Empty as it says, so there is nothing left to doubt. A mat that sends no
-      // bed events at all would otherwise keep that message for good.
-      else if (inBed === false) await this._bedStatusKnown(night.endMs);
     });
 
     if (emptiedBed) {
       const lateMinutes = Math.max(0, Math.round((Date.now() - night.endMs) / 60000));
 
-      this.log('Backfill: Withings has scored a completed night since the last change, '
+      this.log('Backfill: Withings has scored a night since the last change, '
         + `corrected to out of bed (${lateMinutes} min after the fact).`);
 
       // Withings' own scoring is the better reading, and the value it replaces
@@ -940,9 +1063,8 @@ class SleepAnalyzerDevice extends Homey.Device {
         late_minutes: lateMinutes
       }).catch(err => this.error('Missed bed-out trigger failed:', err.message));
 
-      // Rebuild now rather than on the next six-hourly tick. A miss found in
-      // the afternoon would otherwise sit there until evening, and the very
-      // next delivery this pipe owes is tonight's bed-in.
+      // Rebuild now rather than at the next regular check: the very next delivery
+      // this pipe owes may be a return to bed.
       await this.renewSubscriptions().catch(err =>
         this.error('Renewal after a missed bed-out failed:', err.message));
     }
@@ -1031,25 +1153,49 @@ class SleepAnalyzerDevice extends Homey.Device {
   /**
    * @param {boolean} inBed
    * @param {number} eventMs When Withings says it happened.
-   * @param {{silent?: boolean}} [options] `silent` updates state without firing
-   *   Flows. Used for reconciliation after a restart or an outage: the state is
-   *   real and must be corrected, but the transition already happened while
-   *   Homey was not listening, and replaying it as a live event would run
-   *   automations hours late, in the middle of the night. `repeated` is for what
-   *   says the same over and over while nothing happens.
+   * @param {object} [options]
+   * @param {boolean} [options.silent] Updates state without firing Flows. Used for
+   *   reconciliation after a restart or an outage: the state is real and must be
+   *   corrected, but the transition already happened while Homey was not
+   *   listening, and replaying it as a live event would run automations hours
+   *   late, in the middle of the night.
+   * @param {boolean} [options.repeated] For what says the same over and over while
+   *   nothing happens.
+   * @param {boolean} [options.fromMat] The mat felt it, which a button or a Flow did not.
    * @returns {Promise<boolean>} Whether this was a change that started Flows.
    */
-  async _setBedState(inBed, eventMs = Date.now(), { silent = false, repeated = false } = {}) {
-    // A night that Withings has scored tells how the bed was when it ended.
-    await this._bedStatusKnown(silent ? eventMs : Date.now());
+  async _setBedState(inBed, eventMs = Date.now(), { silent = false, repeated = false, fromMat = false } = {}) {
+    const unheard = this.getStoreValue('unheard');
+    // An event is some time on its way, and may be the one that showed that the outage was over.
+    await this._bedStatusKnown(eventMs, fromMat ? GAP_WORTH_TELLING_MS : 0);
 
     let previous = this.getCapabilityValue('withings_in_bed');
     await this.setCapabilityValue('withings_in_bed', inBed).catch(this.error);
 
+    // Nobody can leave an empty bed. After an outage it was getting into it that went
+    // unheard, and without this nothing would start in the morning either. Not at
+    // once: a mat that has been without power as well may begin by saying how it is.
+    //
+    // The same goes for a bed that a scored night has emptied. Even a short power cut
+    // ends the night at Withings, while whoever is in the bed sleeps on.
+    const sinceMs = Number(this.getStoreValue('stateSince')) || eventMs;
+    const emptied = this.getStoreValue('missedBedOutMs') === sinceMs ? { toMs: sinceMs } : null;
+    const gap = unheard || emptied;
+    if (fromMat && !inBed && previous === false && gap && eventMs - gap.toMs > SETTLING_MS) {
+      this.log('Someone was in bed without Homey being told.');
+      previous = null;
+    }
+
     // Getting into bed again after that long means that the bed-out in between
     // was lost. It is a new night, and its Flows are to start.
-    const sinceMs = Number(this.getStoreValue('stateSince')) || eventMs;
     if (inBed && previous === true && !silent && !repeated && eventMs - sinceMs > NEW_NIGHT_MS) previous = false;
+
+    // Nor can anyone get into a bed they are in. After an outage it was getting up that
+    // went unheard, and a short stay is not scored, so no night has told of it.
+    if (fromMat && inBed && previous === true && unheard && eventMs - unheard.toMs > SETTLING_MS) {
+      previous = false;
+      await this._rememberBedOut(unheard.toMs); // at the latest
+    }
 
     // Before the silent branch: a return found after a restart is still a trip.
     // Only from a known empty bed, since a new device has no night behind it.
@@ -1083,7 +1229,6 @@ class SleepAnalyzerDevice extends Homey.Device {
     // Anchor everything to Withings' own event time, not to when the webhook
     // happened to arrive. Delivery lag is small but real, and a replayed or
     // delayed notification would otherwise compute a nonsense duration.
-    const since = this.getStoreValue('stateSince') || eventMs;
     const clock = this._formatClock(eventMs);
 
     if (inBed) {
@@ -1094,20 +1239,21 @@ class SleepAnalyzerDevice extends Homey.Device {
       this.log(`Got up: ${clock}`);
     }
 
+    // Withings has not scored the night yet; go looking for it shortly. A part of it that
+    // ended with a power cut may be there already.
+    if (!inBed) this._scheduleSummaryChase(Math.max(sinceMs, this._summarySeenMs || 0));
+
     // Leaving the bed completes a session worth keeping: one value per night
     // makes a readable Insights series, unlike the sawtooth of a live counter.
     if (previous === true && inBed === false) {
-      const minutes = Math.max(0, Math.round((eventMs - since) / 60000));
-
-      // Withings has not scored the night yet; go looking for it shortly.
-      this._scheduleSummaryChase(since);
+      const minutes = Math.max(0, Math.round((eventMs - sinceMs) / 60000));
 
       // A few minutes on the edge of the bed is a stay, not a night. The state,
       // the clock times and the Flows still follow it; only the last-night tile
       // is left alone, and a real night this rule misjudges is put right when
       // Withings scores it.
       if (countsAsNight(minutes, this.getSetting('min_night_minutes'))) {
-        this._shownSinceMs = since;
+        this._shownSinceMs = sinceMs;
         await this.setCapabilityValue('withings_last_sleep_duration', minutes).catch(this.error);
         await this.setCapabilityValue('withings_last_sleep_text', formatDuration(minutes, this._durationUnits)).catch(this.error);
         this.log(`Completed bed session: ${minutes} min`);
@@ -1201,6 +1347,16 @@ class SleepAnalyzerDevice extends Homey.Device {
     return Number(this.getStoreValue('toldMs')) || 0;
   }
 
+  /** The newest sign of how the bed is, also when it changed nothing. */
+  get _bedToldMs() {
+    return Math.max(
+      Number(this.getStoreValue('stateSince')) || 0,
+      Number(this.getStoreValue('lastEventMs')) || 0,
+      this._toldMs,
+      this._seenInBedMs || 0
+    );
+  }
+
   /**
    * The wrong button and then the right one: nobody left the bed, or got into it.
    * Everything goes back to what it was, or the mistake would count as a trip and
@@ -1253,8 +1409,9 @@ class SleepAnalyzerDevice extends Homey.Device {
     this.api.askForAllFigures();
 
     try {
-      const night = await this._backfillLastNight({ announce: true });
+      const night = await this._backfillLastNight({ announce: true, byHand: true });
       if (!night) return [this.homey.__('notice.no_night')];
+      if (night.left) return [this.homey.__('notice.night_unfinished')];
 
       return [
         this.homey.__('notice.night', {
@@ -1331,10 +1488,9 @@ class SleepAnalyzerDevice extends Homey.Device {
    * subscription listing reports as healthy. Trusting the
    * listing alone can lose whole nights.
    *
-   * Costs one request, and is only called when local state already looks
-   * wrong, so a healthy device never pays for it. A failure to reach Withings
-   * returns false: this is a second opinion, and an unavailable second opinion
-   * must never be read as a verdict.
+   * Costs one request. A failure to reach Withings returns false: this is a
+   * second opinion, and an unavailable second opinion must never be read as a
+   * verdict.
    *
    * @returns {Promise<boolean>}
    */
@@ -1389,8 +1545,11 @@ class SleepAnalyzerDevice extends Homey.Device {
 
   /** The same, with the reason when it did not work out. */
   _renewInTurn(options) {
-    const done = (this._renewalTurn || Promise.resolve())
-      .then(async () => ({ ok: await this._renew(options), problem: this._renewalProblem }));
+    return this._inRenewalTurn(async () => ({ ok: await this._renew(options), problem: this._renewalProblem }));
+  }
+
+  _inRenewalTurn(work) {
+    const done = (this._renewalTurn || Promise.resolve()).then(work);
     this._renewalTurn = done.catch(() => {});
     return done;
   }
@@ -1404,10 +1563,15 @@ class SleepAnalyzerDevice extends Homey.Device {
     const owed = Boolean(this.getStoreValue('rebuildOwed'));
     if (requested && !owed) await this.setStoreValue('rebuildOwed', true).catch(this.error);
 
+    // Whoever asks for this has seen something go wrong. The last message to get here
+    // can be minutes old, and Withings says that all is well whether they do or not.
+    if (requested && this.webhookUrl && !await this.homey.app.webhookGetsThrough()) this._webhookUrl = null;
+
     // Setting up the webhook needs the internet, and the attempt at startup may
     // have come before the router did. Without this, nothing tried again until
     // the app was restarted.
-    if (!this.webhookUrl) await this._setupWebhook();
+    const wasDeaf = !this.webhookUrl;
+    if (wasDeaf) await this._setupWebhook();
 
     if (!this.webhookUrl) {
       await this.setCapabilityValue('withings_subscription_ok', false).catch(this.error);
@@ -1419,6 +1583,16 @@ class SleepAnalyzerDevice extends Homey.Device {
       return false;
     }
 
+    // They were in place before the outage, and Withings keeps them through it. It is asked
+    // in some minutes: after an outage at Homey's cloud, everyone gets here at once.
+    if (wasDeaf && this._subscribedMs && !requested && !owed) {
+      this._cancelReconnect();
+      this._scheduleReconnect([Math.random() * CATCH_UP_MS]);
+      await this.setCapabilityValue('withings_subscription_ok', true).catch(this.error);
+      await this._warn(null);
+      return true;
+    }
+
     // A dead-but-listed subscription announces itself two ways, and only one
     // of them is proof. A night Withings scored that produced no bed-out here
     // means a delivery was dropped; silence past the trusted window only means
@@ -1427,15 +1601,16 @@ class SleepAnalyzerDevice extends Homey.Device {
     // before the call so the log says which kind of renewal this was even when
     // the call then fails.
     // An explicit request always rebuilds. The spacing rule below exists to
-    // stop the six-hourly timer from spending calls on a mat that is simply
+    // stop the regular check from spending calls on a mat that is simply
     // unplugged; it has no business overruling someone who has just pressed
     // the button that asks for exactly this repair, and silently doing nothing
     // is the worst answer a repair button can give.
     const missedEventMs = Number(this.getStoreValue('missedBedOutMs')) || null;
     const lastForcedMs = Number(this.getStoreValue('lastForcedMs')) || null;
+    const lastEventMs = Number(this.getStoreValue('lastEventMs')) || null;
 
     let force = requested || owed || shouldForceResubscribe({
-      lastEventMs: Number(this.getStoreValue('lastEventMs')) || null,
+      lastEventMs,
       lastForcedMs,
       missedEventMs,
       nowMs: Date.now(),
@@ -1446,15 +1621,20 @@ class SleepAnalyzerDevice extends Homey.Device {
     // Second source, and the one that catches the fault before a night is
     // lost rather than after. The listing cannot be trusted and
     // silence is weak, but the mat reports to Withings over a path the
-    // callback plays no part in, so the two can be made to disagree. Asked
-    // only when local state already looks wrong, and only when nothing has
-    // already decided to rebuild, so the healthy case costs no requests.
-    if (!force && deliveryCheckWorthwhile({
+    // callback plays no part in, so the two can be made to disagree. Asked at
+    // most every six hours, only when the bed is empty and no event has come for
+    // two hours, and only when nothing has already decided to rebuild. Nor after
+    // a rebuild that no bed event has followed: a mat reports now and then with
+    // nobody in bed too, and would have them rebuilt all through a holiday.
+    const secondOpinionDue = Date.now() - (this._secondOpinionMs || 0) >= SECOND_OPINION_MS;
+    const rebuiltLately = lastForcedMs > lastEventMs && Date.now() - lastForcedMs < WEBHOOK_TRUSTED_MS;
+    if (!force && secondOpinionDue && !rebuiltLately && deliveryCheckWorthwhile({
       bedOccupied: this.getCapabilityValue('withings_in_bed') === true,
-      lastEventMs: Number(this.getStoreValue('lastEventMs')) || null,
+      lastEventMs,
       subscribedSinceMs: Number(this.getStoreValue('subscribedSinceMs')) || null,
       nowMs: Date.now()
     })) {
+      this._secondOpinionMs = Date.now();
       disagreed = await this._deliveryLooksBroken();
       if (disagreed) force = true;
     }
@@ -1503,18 +1683,15 @@ class SleepAnalyzerDevice extends Homey.Device {
         await this.setStoreValue('subscribedSinceMs', Date.now()).catch(this.error);
       }
 
-      // Count only. The profiles carry callback URLs with identifiers in them.
-      for (const appli of WithingsApi.BED_APPLIS) {
-        const profiles = await this.api.listSubscriptions(appli);
-        this.log(`Withings reports ${profiles.length} subscription(s) for appli ${appli}.`);
-      }
-
       this._cancelReconnect();
+      this._subscribedMs = Date.now();
+      this._remindedMs = 0;
       await this.setCapabilityValue('withings_subscription_ok', true).catch(this.error);
       await this._warn(null);
       await this.setAvailable().catch(this.error);
 
-      if (missing.length > 0) {
+      if (!missing.length) this.log('Both bed subscriptions are in place at Withings.');
+      else {
         this.log(`Recreated subscriptions for appli: ${missing.join(', ')}`);
 
         // Only alert if we had previously confirmed a healthy subscription;
@@ -1531,7 +1708,6 @@ class SleepAnalyzerDevice extends Homey.Device {
       return true;
     } catch (err) {
       this.error(`Subscription renewal failed (status ${err.status ?? 'none'}).`);
-      await this.setCapabilityValue('withings_subscription_ok', false).catch(this.error);
 
       // A lost subscription is a degraded service, not a dead device. Only an
       // authorization that cannot be repaired without the user makes the device
@@ -1539,17 +1715,28 @@ class SleepAnalyzerDevice extends Homey.Device {
       const needsReauth = err.status === 401 || err.status === 403;
       this._renewalProblem = this.homey.__(needsReauth ? 'error.reauthorize' : 'error.subscription_degraded');
 
+      // No answer is no news, unless this was a rebuild: one that failed halfway has
+      // left them revoked.
+      const trusted = !needsReauth && !force && !err.unsubscribed
+        && Date.now() - (this._subscribedMs || 0) < SUBSCRIPTIONS_TRUSTED_MS;
+      if (!trusted) this._subscribedMs = 0;
+      await this.setCapabilityValue('withings_subscription_ok', trusted).catch(this.error);
+
       if (needsReauth) {
         // An earlier fault may have planned another attempt, and told about it.
         this._cancelReconnect();
         await this._warn(null);
         await this.setUnavailable(this._renewalProblem).catch(this.error);
-        this.driver.reauthorizeTrigger.trigger(this).catch(e => this.error('Reauth trigger failed:', e.message));
+
+        if (Date.now() - (this._remindedMs || 0) >= SIGN_IN_REMINDER_MS) {
+          this._remindedMs = Date.now();
+          this.driver.reauthorizeTrigger.trigger(this).catch(e => this.error('Reauth trigger failed:', e.message));
+        }
       } else {
         // Trying again helps here, unlike with an authorization only the user
-        // can renew. The regular check can be six hours away.
+        // can renew. The regular check can be an hour away.
         this._scheduleReconnect(WITHINGS_RETRY_MS);
-        await this._warn(this._renewalProblem);
+        await this._warn(trusted ? null : this._renewalProblem);
         await this.setAvailable().catch(this.error);
       }
 
@@ -1564,7 +1751,7 @@ class SleepAnalyzerDevice extends Homey.Device {
     const attempt = this._reconnectAttempts || 0;
     const delayMs = waitsMs[Math.min(attempt, waitsMs.length - 1)];
     this._reconnectAttempts = attempt + 1;
-    this._logRepeating('reconnect', String(delayMs), `Bed notifications are not active, trying again in ${delayMs / 1000}s.`);
+    this._logRepeating('reconnect', String(delayMs), `Looking at the notifications again in ${Math.round(delayMs / 1000)}s.`);
 
     this._reconnectTimer = this.homey.setTimeout(() => {
       this._reconnectTimer = null;
@@ -1590,23 +1777,30 @@ class SleepAnalyzerDevice extends Homey.Device {
     const lastEventMs = Number(this.getStoreValue('lastEventMs')) || null;
 
     if (!shouldPoll({
+      webhookConfigured: this.homey.app.hasWebhookConfig,
       hasWebhook: Boolean(this.webhookUrl),
-      reconciled: Boolean(this._reconciled),
+      reconciled: Boolean(this._reconciled) || this._polls >= FIRST_POLLS,
       lastEventMs,
+      foundData: Boolean(this._polledEndMs) && !(this._failedPolls >= FIRST_POLLS),
+      lastPollMs: this._polledMs || 0,
       nowMs: Date.now(),
-      trustedMs: WEBHOOK_TRUSTED_MS
+      trustedMs: WEBHOOK_TRUSTED_MS,
+      quietMs: POLL_QUIET_MS
     })) {
-      this._logRepeating('poll', 'skipped', `Poll skipped, ${this._sinceLastEvent()} and the webhook is delivering.`);
+      this._logRepeating('poll', 'skipped', `Poll skipped, ${this._sinceLastEvent()}.`);
       return;
     }
 
     this._polling = true;
+    this._polledMs = Date.now();
+    this._polls = (this._polls || 0) + 1;
 
     const now = Math.floor(Date.now() / 1000);
     const window = BED_WINDOW_SECONDS;
 
     try {
       const series = await this.api.getSleepSeries(now - window * 2, now);
+      this._failedPolls = 0;
 
       // The first poll after start is reconciliation, not a live observation:
       // whatever it finds happened before this process was listening. Later
@@ -1617,29 +1811,41 @@ class SleepAnalyzerDevice extends Homey.Device {
         let inBed = deriveBedState(series, now, window);
         const latestEndMs = Math.max(0, ...series.map(entry => Number(entry && entry.enddate) || 0)) * 1000;
 
-        // Data that has ended but still moves on is from someone in bed, on a mat
-        // that is minutes behind. It takes two looks to tell, also after a start.
+        // A change takes two looks to tell, also after a start. Data that has ended but
+        // still moves on is from someone in bed, on a mat that is minutes behind. Recent
+        // data that does not move on can be from someone who has just left.
         const earlierEndMs = this._polledEndMs;
         this._polledEndMs = latestEndMs;
-        const unsure = inBed === false && latestEndMs !== earlierEndMs;
-        if (unsure) inBed = null;
-        this._reconciled = !unsure || earlierEndMs !== undefined;
+        const movesOn = latestEndMs > earlierEndMs;
+
+        // A mat may hold its data back for half an hour with someone in the bed, and send
+        // the rest when they get up. So where bed events come in, only data that moves on
+        // with the clock counts, not what leaps, and it never says that the bed is empty:
+        // the scored night does. Without them it is all there is, and is taken at its word.
+        const hasEvents = Date.now() - (Number(this.getStoreValue('lastEventMs')) || 0) < WEBHOOK_TRUSTED_MS;
+        const sure = inBed === null || (hasEvents
+          ? inBed && movesOn && latestEndMs - earlierEndMs <= 2 * POLL_MS
+          : inBed === this.getCapabilityValue('withings_in_bed') || (inBed ? movesOn : latestEndMs === earlierEndMs));
+        this._reconciled = this._reconciled || sure || (!inBed && earlierEndMs !== undefined);
+        if (!sure) inBed = null;
 
         // Sleep data that ends when the bed was left is recent, but it is not
         // someone in bed. A restart just after getting up used to read it as a
         // return, and nothing would correct that until the next night.
         if (inBed && latestEndMs <= (Number(this.getStoreValue('lastBedOutMs')) || 0)) inBed = null;
 
-        // Nor does data from before the last bed event change anything, or from
-        // before a button or a Flow said how the bed is. Whoever says that it is
-        // empty may be on the way out of it.
+        // Nor does data from before a button or a Flow said how the bed is change
+        // anything. Whoever says that it is empty may be on the way out of it.
         const gettingUpMs = this.getCapabilityValue('withings_in_bed') === false ? window * 1000 : 0;
-        const heardMs = Math.max(this._toldMs + gettingUpMs, Number(this.getStoreValue('lastEventMs')) || 0);
-        if (latestEndMs <= heardMs) inBed = null;
+        if (latestEndMs <= this._toldMs + gettingUpMs) inBed = null;
+
+        // And "empty" is no news when the status says so already. It would only put an end
+        // to the doubt after an outage, while someone may be in it on a mat that is behind.
+        if (inBed === false && this.getCapabilityValue('withings_in_bed') === false) inBed = null;
 
         // The one line that shows whether polling sees anything at all: without
         // it a silent webhook and an empty sleep series look identical.
-        const verdict = inBed === null ? 'no data, state left as is' : `bed ${inBed ? 'occupied' : 'empty'}`;
+        const verdict = inBed === null ? 'nothing certain, state left as is' : `bed ${inBed ? 'occupied' : 'empty'}`;
         this._logRepeating(
           'poll',
           `${series.length}:${verdict}`,
@@ -1650,6 +1856,8 @@ class SleepAnalyzerDevice extends Homey.Device {
         // nothing about the bed, and the webhook may know better.
         if (inBed !== null) {
           await this._setBedState(inBed, Date.now(), { silent, repeated: true });
+          // A night that ends with this data is the one they have just got up from.
+          if (inBed) this._seenInBedMs = latestEndMs - window * 1000;
         }
       });
       await this.setAvailable().catch(this.error);
@@ -1668,13 +1876,14 @@ class SleepAnalyzerDevice extends Homey.Device {
       // exactly as it was. Status only: the message can carry a URL with
       // identifiers in it.
       this.error(`Poll failed (status ${err.status ?? 'none'}).`);
+      this._failedPolls = (this._failedPolls || 0) + 1;
     } finally {
       this._polling = false;
     }
   }
 
   _startTimers() {
-    // Removed while the webhook was being set up.
+    // Removed while it was starting.
     if (this._stopped) return;
 
     // Polling runs alongside the webhook, not instead of it.
@@ -1685,7 +1894,9 @@ class SleepAnalyzerDevice extends Homey.Device {
     // the same state, and the transition guard means whichever arrives second
     // changes nothing, so the cost is API calls rather than duplicate Flows.
     this._pollTimer = this.homey.setInterval(() => this._poll(), POLL_MS);
-    this.log(`Polling every ${POLL_MS / 1000}s${this.webhookUrl ? ' as a safety net behind the webhook' : ''}.`);
+    this.log(this.homey.app.hasWebhookConfig
+      ? 'Live sleep data is a safety net behind the webhook.'
+      : `Polling for live sleep data every ${POLL_MS / 1000}s.`);
 
     this._renewTimer = this.homey.setInterval(
       () => this.renewSubscriptions()
@@ -1706,7 +1917,16 @@ class SleepAnalyzerDevice extends Homey.Device {
     // only automatic attempt was the one at startup, which normally happens
     // long before Withings has scored the night. The night then never arrived,
     // even though the app could have had it for the asking.
-    this._summaryTimer = this.homey.setInterval(() => this._sweepForNewNight(), SUMMARY_SWEEP_MS);
+    this._summaryTimer = this.homey.setInterval(() => {
+      // Not in the first hour: no night has come of that stay yet, and the one before it
+      // would be taken as seen while its times cannot be shown.
+      const stayMs = Date.now() - this.getStoreValue('stateSince');
+      const soon = this.getCapabilityValue('withings_in_bed') === true
+        && stayMs > SUMMARY_SWEEP_MS && stayMs < STAY_LIMIT_MS;
+      // Now, when the next time would be too late. The timer itself can be a little early.
+      const due = Date.now() - (this._sweptMs || 0) > SUMMARY_SWEEP_MS - SUMMARY_SWEEP_SOON_MS + 60 * 1000;
+      if (soon || due) this._sweepForNewNight();
+    }, SUMMARY_SWEEP_SOON_MS);
   }
 
   _stopTimers() {
@@ -1715,6 +1935,7 @@ class SleepAnalyzerDevice extends Homey.Device {
     if (this._durationTimer) this.homey.clearInterval(this._durationTimer);
     if (this._summaryTimer) this.homey.clearInterval(this._summaryTimer);
     if (this._noticeTimer) this.homey.clearTimeout(this._noticeTimer);
+    if (this._catchUpTimer) this.homey.clearTimeout(this._catchUpTimer);
     for (const timer of this._chaseTimers || []) this.homey.clearTimeout(timer);
     this._chaseTimers = [];
 
@@ -1723,6 +1944,7 @@ class SleepAnalyzerDevice extends Homey.Device {
     this._durationTimer = null;
     this._summaryTimer = null;
     this._noticeTimer = null;
+    this._catchUpTimer = null;
   }
 
   async onUninit() {
@@ -1747,16 +1969,19 @@ class SleepAnalyzerDevice extends Homey.Device {
     // receiving bed events, and nothing would report the cause.
     const siblings = this.driver.getDevices().filter(device => device !== this);
 
-    if (!this.webhookUrl) return;
+    if (!this.homey.app.hasWebhookConfig) return;
 
     if (siblings.length > 0) {
       this.log(`Leaving the Withings subscription in place: ${siblings.length} other device(s) share this callback.`);
       return;
     }
 
-    // Last one out. Leave Withings tidy so a re-pair starts from a clean slate.
+    // Last one out. Leave Withings tidy so a re-pair starts from a clean slate. Also
+    // during an outage at Homey's cloud, when this device has no webhook of its own.
+    const url = await this.homey.app.webhookUrl().catch(() => null);
+    if (!url) return;
     for (const appli of WithingsApi.BED_APPLIS) {
-      await this.api.revoke(this.webhookUrl, appli).catch(err =>
+      await this.api.revoke(url, appli).catch(err =>
         this.error(`Revoke appli ${appli} failed (status ${err.status ?? 'none'}).`));
     }
   }

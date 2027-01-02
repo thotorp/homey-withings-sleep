@@ -2,253 +2,20 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const Module = require('module');
 
 const manifest = require('../app.json');
 const english = require('../locales/en.json');
 const { WithingsApi } = require('../lib/withings-api');
 const { lastAliveMs } = require('../lib/bed-state');
+const { makeHome, at, night, liveData, SECOND, MINUTE } = require('../tools/simulated-homey');
 
-// The homey module only exists on a Homey.
-const originalLoad = Module._load;
-Module._load = function load(request, ...rest) {
-  if (request === 'homey') return { App: class {}, Device: class {} };
-  return originalLoad.call(this, request, ...rest);
-};
-const WithingsSleepApp = require('../app');
-const SleepAnalyzer = require('../drivers/sleep_analyzer/device');
-Module._load = originalLoad;
-
-const SECOND = 1000;
-const MINUTE = 60 * SECOND;
 const LANGUAGES = ['en', 'no', 'nl', 'de', 'fr', 'it', 'sv', 'es', 'da', 'ru', 'pl', 'ko', 'ar'];
 const BUTTONS = ['button.set_in_bed', 'button.set_out_of_bed', 'button.refresh'];
 const { notice } = english;
 
-const at = clock => Date.parse(`2026-11-03T${clock}:00+01:00`);
-
 /** What the device says after a press, a paragraph each. */
 const says = (...lines) => lines.join('\n\n');
 const nightFrom = (from, to) => notice.night.replace('__from__', from).replace('__to__', to);
-
-/** The live data of someone in bed from then on, this far behind, for as long as they stay. */
-const liveData = (home, fromMs, behindMs, untilMs = Infinity) => Object.defineProperty(home, 'series', {
-  configurable: true,
-  get: () => {
-    const endMs = Math.min(Date.now() - behindMs, untilMs);
-    const gone = endMs <= fromMs || endMs < Date.now() - 10 * MINUTE;
-    return gone ? [] : [{ startdate: fromMs / 1000, enddate: endMs / 1000 }];
-  }
-});
-
-/** A night as Withings scores it. */
-const night = (startMs, endMs) => ({ startdate: startMs / 1000, enddate: endMs / 1000, data: {} });
-
-/**
- * A Homey whose power and internet can be switched off, running the real app and
- * the real device. Time only passes when the test says so, and everything a
- * device keeps through a restart is kept here too.
- */
-function makeHome(t, { now = at('12:00'), configured = true } = {}) {
-  t.mock.timers.enable({ apis: ['Date'], now });
-
-  const home = {
-    online: true,
-    withingsStatus: null,
-    mats: [{ type: 'Sleep Monitor', deviceid: 'mat' }],
-    nights: [],
-    series: [],
-    lost: [],
-    answers: Promise.resolve(),
-    settings: {},
-    webhooks: 0,
-    subscribeCalls: [],
-    flows: [],
-    warning: null,
-    said: [],
-    unavailable: null,
-    listeners: {},
-    capabilities: new Set(manifest.drivers[0].capabilities),
-    options: {},
-    values: {},
-    store: { userId: 'user', stateSince: now, scope: 'user.sleepevents' },
-    timers: []
-  };
-
-  const settle = async () => {
-    for (let i = 0; i < 40; i += 1) await new Promise(resolve => setImmediate(resolve));
-  };
-
-  const addTimer = (fn, ms, every) => {
-    const timer = { fn, due: Date.now() + ms, every };
-    home.timers.push(timer);
-    return timer;
-  };
-  const dropTimer = timer => { home.timers = home.timers.filter(other => other !== timer); };
-
-  const answer = value => async () => {
-    await home.answers;
-    if (!home.online) throw Object.assign(new Error('getaddrinfo ENOTFOUND'), { status: undefined });
-    return value();
-  };
-  t.mock.method(WithingsApi.prototype, 'getDevices', answer(() => home.mats));
-  const summary = t.mock.method(WithingsApi.prototype, 'getSleepSummary', answer(() => {
-    if (home.nightsStatus) throw Object.assign(new Error('refused'), { status: home.nightsStatus });
-    return home.nights;
-  }));
-  home.nightsAsked = () => summary.mock.calls.length;
-  const series = t.mock.method(WithingsApi.prototype, 'getSleepSeries', answer(() => home.series));
-  home.polls = () => series.mock.calls;
-  t.mock.method(WithingsApi.prototype, 'listSubscriptions', answer(() => [{}]));
-  t.mock.method(WithingsApi.prototype, 'ensureSubscriptions', async (url, applis, { force } = {}) => {
-    home.subscribeCalls.push({ force: Boolean(force) });
-    await home.answers;
-    if (!home.online) throw new Error('getaddrinfo ENOTFOUND');
-    if (home.withingsStatus) throw Object.assign(new Error('refused'), { status: home.withingsStatus });
-    return home.lost.splice(0);
-  });
-
-  home.start = async () => {
-    const homey = {
-      __: (key, tokens = {}) => key.split('.').reduce((node, part) => node[part], english)
-        .replace(/__(\w+)__/g, (match, name) => tokens[name]),
-      i18n: { getLanguage: () => 'en' },
-      clock: { getTimezone: () => 'Europe/Oslo' },
-      setTimeout: (fn, ms) => addTimer(fn, ms),
-      setInterval: (fn, ms) => addTimer(fn, ms, ms),
-      clearTimeout: dropTimer,
-      clearInterval: dropTimer,
-      cloud: {
-        getHomeyId: async () => 'homey-id',
-        createWebhook: async () => {
-          await home.webhookAnswers;
-          if (!home.online) throw new Error('getaddrinfo ENOTFOUND');
-          home.webhooks += 1;
-          return { on: (name, fn) => { home.deliver = fn; } };
-        }
-      }
-    };
-
-    const app = new WithingsSleepApp();
-    app.homey = homey;
-    app._config = key => (configured ? { WEBHOOK_ID: 'id', WEBHOOK_SECRET: 'secret' }[key] : undefined);
-    app.log = () => {};
-    app.error = () => {};
-    homey.app = app;
-
-    const flow = name => ({ trigger: async () => { home.flows.push(name); } });
-    const device = new SleepAnalyzer();
-    Object.assign(device, {
-      homey,
-      log: () => {},
-      error: () => {},
-      driver: {
-        manifest: manifest.drivers[0],
-        bedInTrigger: flow('in'),
-        bedOutTrigger: flow('out'),
-        bedOutMissedTrigger: flow('missed'),
-        summaryReadyTrigger: flow('summary'),
-        subscriptionLostTrigger: flow('lost'),
-        reauthorizeTrigger: flow('reauthorize')
-      },
-      getData: () => ({ id: 'user' }),
-      getStore: () => home.store,
-      getSetting: key => home.settings[key] ?? null,
-      getStoreValue: key => home.store[key],
-      setStoreValue: async (key, value) => { home.store[key] = value; },
-      unsetStoreValue: async key => { delete home.store[key]; },
-      hasCapability: id => home.capabilities.has(id),
-      addCapability: async id => { home.capabilities.add(id); },
-      removeCapability: async id => { home.capabilities.delete(id); },
-      getCapabilityOptions: id => {
-        if (!home.options[id]) throw new Error('Invalid Capability Options');
-        return home.options[id];
-      },
-      setCapabilityOptions: async (id, options) => { home.options[id] = options; },
-      registerCapabilityListener: (id, fn) => { home.listeners[id] = fn; },
-      getCapabilityValue: key => home.values[key] ?? null,
-      setCapabilityValue: async (key, value) => { home.values[key] = value; },
-      setWarning: async message => { home.warning = message; home.said.push(message); },
-      unsetWarning: async () => { home.warning = null; },
-      setAvailable: async () => { home.unavailable = null; },
-      setUnavailable: async message => { home.unavailable = message; }
-    });
-
-    home.device = device;
-    await device.onInit();
-    await settle();
-  };
-
-  /** Lets time pass, running whatever falls due on the way. */
-  home.wait = async ms => {
-    const end = Date.now() + ms;
-    for (;;) {
-      const next = home.timers.filter(timer => timer.due <= end).sort((a, b) => a.due - b.due)[0];
-      if (!next) break;
-      // The clock can have been put right in the meantime. It never goes back.
-      t.mock.timers.setTime(Math.max(Date.now(), next.due));
-      if (next.every) next.due += next.every;
-      else dropTimer(next);
-      next.fn();
-      await settle();
-    }
-    t.mock.timers.setTime(end);
-  };
-  home.waitUntil = clock => home.wait(at(clock) - Date.now());
-
-  /** Nothing runs and nothing is delivered, and the clock moves on. */
-  home.powerCut = () => {
-    home.timers = [];
-    home.deliver = null;
-    home.warning = null;
-  };
-  home.passWithoutPower = clock => t.mock.timers.setTime(at(clock));
-
-  /** What Withings sends, possibly some time after it happened. Lost when nothing is listening. */
-  home.bedEvent = async (inBed, happenedMs = Date.now()) => {
-    if (!home.deliver) return;
-    home.deliver({ body: { userid: 'user', deviceid: 'mat', appli: inBed ? 50 : 51, date: Math.floor(happenedMs / 1000) } });
-    await settle();
-  };
-
-  home.press = async id => {
-    await home.listeners[id](true);
-    await settle();
-  };
-
-  /** A Flow with the card that changes the bed status. */
-  home.runCard = async status => {
-    const run = {};
-    const card = id => ({ registerRunListener: fn => { run[id] = fn; } });
-    const app = new WithingsSleepApp();
-    app.homey = { flow: { getActionCard: card, getConditionCard: card } };
-    app.registerFlowCards();
-    await run.withings_set_bed_status({ device: home.device, status });
-    await settle();
-  };
-
-  /** Withings takes its time, until the returned function is called. */
-  home.keepWaiting = () => {
-    let release;
-    home.answers = new Promise(resolve => { release = resolve; });
-    return async () => { release(); await settle(); };
-  };
-
-  /** The attempt to set up the webhook hangs, and fails when the returned function is called. */
-  home.keepWebhookWaiting = () => {
-    let fail;
-    home.webhookAnswers = new Promise((resolve, reject) => { fail = reject; });
-    return async () => {
-      fail(new Error('socket hang up'));
-      home.webhookAnswers = null;
-      await settle();
-    };
-  };
-
-  home.retries = () => home.timers.filter(timer => !timer.every && timer.due - Date.now() <= 30 * MINUTE).length;
-
-  return home;
-}
 
 test('the night of the power cut, from the lost event to getting up', async t => {
   const home = makeHome(t, { now: at('01:00') });
@@ -328,7 +95,7 @@ test('a webhook still being set up is not taken for one that works', async t => 
   assert.deepEqual(home.flows, ['in'], 'active means that bed events get here');
 });
 
-test('without internet the attempts thin out to one every five minutes and never stop', async t => {
+test('without internet the attempts thin out to one every two minutes and never stop', async t => {
   const home = makeHome(t);
   home.online = false;
   await home.start();
@@ -341,8 +108,8 @@ test('without internet the attempts thin out to one every five minutes and never
   const setup = t.mock.method(home.device, '_setupWebhook');
 
   assert.equal(await attempts(10 * MINUTE), 20);
-  assert.equal(await attempts(60 * MINUTE), 13);
-  assert.equal(await attempts(24 * 60 * MINUTE), 24 * 12 + 4, 'and the check every six hours');
+  assert.equal(await attempts(60 * MINUTE), 31);
+  assert.equal(await attempts(24 * 60 * MINUTE), 24 * 30 + 24, 'and the check every hour');
   assert.equal(home.subscribeCalls.length, 0, 'Withings is not asked while nothing can be delivered');
 });
 
@@ -421,7 +188,7 @@ test('a device stopped in the middle of an attempt plans no new one either', asy
   const attempt = home.device.renewSubscriptions();
   await home.device.onUninit();
   await attempt;
-  assert.equal(home.timers.length, 0);
+  assert.equal(home.timersLeft(), 0);
 });
 
 test('a plain restart is no reason for a message', async t => {
@@ -484,7 +251,7 @@ test('what is wrong now is said before what may have been missed', async t => {
   assert.match(home.warning, /^Homey got no bed notifications/);
 
   home.withingsStatus = 503;
-  await home.device.renewSubscriptions();
+  await home.device.renewSubscriptions({ force: true });
   assert.equal(home.warning, english.error.subscription_degraded);
 
   home.withingsStatus = null;
@@ -707,13 +474,14 @@ test('a night without a bed-out empties the bed, without the Flows for getting u
 test('Withings not answering is said, and the fault stays when the outcome goes', async t => {
   const home = makeHome(t);
   await home.start();
-  home.online = false;
+  home.withingsStatus = 503;
+  home.nightsStatus = 503;
   await home.press('button.refresh');
   assert.equal(home.warning, says(notice.night_failed, english.error.subscription_degraded));
   await home.wait(2 * MINUTE);
   assert.equal(home.warning, english.error.subscription_degraded);
 
-  home.online = true;
+  home.withingsStatus = null;
   await home.wait(5 * MINUTE);
   assert.equal(home.warning, null);
 });
@@ -812,7 +580,7 @@ test('a rebuild that failed is made up for at the next attempt, once', async t =
   await home.press('button.set_in_bed');
   home.withingsStatus = null;
   await home.wait(MINUTE + SECOND);
-  await home.wait(6 * 60 * MINUTE);
+  await home.wait(60 * MINUTE);
   assert.deepEqual(home.subscribeCalls.slice(-3).map(call => call.force), [true, true, false]);
 });
 
@@ -1302,7 +1070,7 @@ test('a mat that never sends anything leaves the status of the Flow card alone',
   await home.runCard('in_bed');
 
   await home.wait(8 * 60 * MINUTE);
-  assert.ok(home.polls().length > 400, 'asked every minute, with no live data to be had');
+  assert.ok(home.polls().length >= 32, 'asked time and again, with no live data to be had');
   assert.equal(home.values.withings_in_bed, true);
   assert.equal(home.values.withings_time_in_bed, 480);
 
@@ -1378,14 +1146,14 @@ test('after more than half a day in bed, getting into it is a new night', async 
 
     // That night is scored at last, and says nothing about this one.
     home.nights = [night(at('00:15'), at('07:00'))];
-    await home.waitUntil('23:05');
+    await home.waitUntil('23:55');
     assert.equal(home.values.withings_in_bed, true, who);
-    assert.equal(home.values.withings_time_in_bed, 15, who);
+    assert.equal(home.values.withings_time_in_bed, 65, who);
     assert.equal(home.values.withings_last_sleep_duration, 405, who);
 
     await home.wait(8 * 60 * MINUTE);
     await home.bedEvent(false);
-    assert.equal(home.values.withings_last_sleep_duration, 495, who);
+    assert.equal(home.values.withings_last_sleep_duration, 545, who);
     assert.deepEqual(home.flows, ['in', 'summary', 'out'], who);
     t.mock.timers.reset();
     t.mock.restoreAll();
@@ -1394,12 +1162,9 @@ test('after more than half a day in bed, getting into it is a new night', async 
 
 test('live data that goes on for that long is one and the same stay', async t => {
   const home = makeHome(t, { configured: false });
+  liveData(home, at('11:00'), 0);
   await home.start();
-  for (let hour = 0; hour < 14; hour += 1) {
-    const now = Date.now() / 1000;
-    home.series = [{ startdate: now - 60, enddate: now + 3600, state: 1 }];
-    await home.wait(60 * MINUTE);
-  }
+  await home.wait(14 * 60 * MINUTE);
   assert.equal(home.values.withings_in_bed, true);
   assert.deepEqual(home.flows, []);
   assert.ok(home.values.withings_time_in_bed > 13 * 60);
@@ -1418,8 +1183,8 @@ test('live data and a Flow card do not get in each other\'s way', async t => {
     await write(id, value);
   };
   const now = Date.now() / 1000;
-  home.series = [{ startdate: now - 60, enddate: now + 120, state: 1 }];
-  await home.wait(MINUTE);
+  home.series = [{ startdate: now - 60, enddate: now + 15 * 60, state: 1 }];
+  await home.wait(15 * MINUTE);
   home.series = [];
   const told = home.runCard('out_of_bed');
   for (let i = 0; i < 40; i += 1) await new Promise(resolve => setImmediate(resolve));
@@ -1488,9 +1253,10 @@ test('a get-up that was lost has the notifications rebuilt at once', async t => 
   home.values.withings_in_bed = true;
   home.store.stateSince = at('00:10');
   await home.start();
+  await home.waitUntil('07:35');
   const before = home.subscribeCalls.length;
   home.nights = [night(at('00:15'), at('07:00'))];
-  await home.waitUntil('07:35');
+  await home.waitUntil('07:50');
   assert.equal(home.values.withings_in_bed, false);
   assert.deepEqual(home.flows, ['summary', 'missed']);
   assert.deepEqual(home.subscribeCalls.slice(before), [{ force: true }]);
@@ -1540,23 +1306,35 @@ test('live data that is minutes behind does not put anyone out of bed', async t 
   }
 });
 
-test('nor after a restart, and a bed left while the app was away is still found', async t => {
-  for (const [leftMs, inBed] of [[Infinity, true], [at('02:10'), false]]) {
+test('nor after a restart, and a bed left while the app was away is for the scored night to find', async t => {
+  for (const leftMs of [Infinity, at('02:10')]) {
     const home = makeHome(t, { now: at('02:15') });
     Object.assign(home.values, { withings_in_bed: true, withings_wakeup_time: '06:50' });
     Object.assign(home.store, { stateSince: at('00:00'), lastEventMs: at('00:00') });
     liveData(home, at('00:00'), leftMs === Infinity ? 6 * MINUTE : 0, leftMs);
     await home.start();
     await home.wait(4 * MINUTE);
-    assert.equal(home.values.withings_in_bed, inBed);
-    assert.equal(home.values.withings_wakeup_time, inBed ? '06:50' : '02:17');
-    assert.deepEqual(home.flows, [], 'found, not seen');
+    assert.equal(home.values.withings_in_bed, true);
+    assert.equal(home.values.withings_wakeup_time, '06:50');
+    assert.deepEqual(home.flows, []);
 
     const looks = home.polls().length;
     assert.equal(looks, 2, 'the notifications are trusted from then on');
     t.mock.timers.reset();
     t.mock.restoreAll();
   }
+});
+
+test('on a mat without bed events, live data finds it', async t => {
+  const home = makeHome(t, { now: at('02:15') });
+  Object.assign(home.values, { withings_in_bed: true, withings_wakeup_time: '06:50' });
+  home.store.stateSince = at('00:00');
+  liveData(home, at('00:00'), 0, at('02:10'));
+  await home.start();
+  await home.wait(4 * MINUTE);
+  assert.equal(home.values.withings_in_bed, false);
+  assert.equal(home.values.withings_wakeup_time, '02:17');
+  assert.deepEqual(home.flows, [], 'found, not seen');
 });
 
 test('live data from before the last bed event says nothing', async t => {
@@ -1569,15 +1347,26 @@ test('live data from before the last bed event says nothing', async t => {
   assert.equal(home.values.withings_in_bed, true);
 });
 
+test('nor does the last of it, when it comes in after the get-up', async t => {
+  const home = makeHome(t, { now: at('07:02') });
+  Object.assign(home.values, { withings_in_bed: false, withings_wakeup_time: '07:00' });
+  Object.assign(home.store, { stateSince: at('07:00'), lastEventMs: at('07:00'), lastBedOutMs: at('07:00') });
+  liveData(home, at('00:10'), 4 * MINUTE, at('07:00'));
+  await home.start();
+  await home.wait(5 * MINUTE);
+  assert.equal(home.values.withings_in_bed, false);
+  assert.deepEqual(home.flows, []);
+});
+
 test('someone found in bed after a start has a bedtime of their own', async t => {
   const home = makeHome(t, { now: at('23:30') });
   Object.assign(home.values, { withings_in_bed: false, withings_bedtime: '22:15' });
   Object.assign(home.store, { stateSince: at('07:00'), lastEventMs: at('07:00'), lastBedOutMs: at('07:00') });
   liveData(home, at('23:00'), MINUTE);
   await home.start();
-  await home.wait(MINUTE);
+  await home.wait(2 * MINUTE);
   assert.equal(home.values.withings_in_bed, true);
-  assert.equal(home.values.withings_bedtime, '23:31');
+  assert.equal(home.values.withings_bedtime, '23:32');
   assert.deepEqual(home.flows, []);
 });
 
@@ -1634,7 +1423,7 @@ test('a device stopped while it is asking leaves nothing behind', async t => {
   await home.press('button.refresh');
   await home.device.onUninit();
   await release();
-  assert.equal(home.timers.length, 0);
+  assert.equal(home.timersLeft(), 0);
 });
 
 test('a device stopped while the webhook is being set up does not try again', async t => {
@@ -1653,7 +1442,7 @@ test('a device stopped while the outcome is up leaves nothing behind either', as
   await home.start();
   await home.press('button.refresh');
   await home.device.onUninit();
-  assert.equal(home.timers.length, 0);
+  assert.equal(home.timersLeft(), 0);
 });
 
 test('a scored night settles the doubt only when it ended after the time in doubt', async t => {
@@ -1669,6 +1458,7 @@ test('a scored night settles the doubt only when it ended after the time in doub
     await home.start();
     assert.match(home.warning, /^Homey got no bed notifications from Nov 3, 0\d:\d\d to Nov 3, 10:00/);
 
+    await home.waitUntil('10:40');
     home.nights = [night(at('00:00'), at(ended))];
     await home.waitUntil('11:05');
     assert.equal(home.values.withings_in_bed, false, ended);
@@ -1716,12 +1506,12 @@ test('choices made in settings that are gone change nothing', async t => {
   const before = home.subscribeCalls.length;
 
   await home.wait(5 * MINUTE);
-  assert.equal(home.polls().length, 5);
+  assert.equal(home.polls().length, 1);
   const [from, to] = home.polls().at(-1).arguments;
   assert.equal(to - from, 600, 'twice the five minutes that count as recent');
 
   await home.wait(6 * 60 * MINUTE);
-  assert.equal(home.subscribeCalls.length - before, 1);
+  assert.equal(home.subscribeCalls.length - before, 6);
 });
 
 test('the last-event tile shows deliveries only, not corrections', async t => {

@@ -2,6 +2,7 @@
 
 const Homey = require('homey');
 const { version } = require('./app.json');
+const { payloadFields } = require('./lib/bed-state');
 
 const CONFIG_KEYS = [
   'WITHINGS_CLIENT_ID',
@@ -13,9 +14,37 @@ const CONFIG_KEYS = [
 // Homey itself has no limit when the cloud does not answer.
 const WEBHOOK_LIMIT_MS = 60 * 1000;
 
+/** How often to make sure that messages from outside still get here. */
+const HEARING_CHECK_MS = 5 * 60 * 1000;
+
+/** How long one may take. Normally it is here in a fraction of a second. */
+const HEARING_LIMIT_MS = 10 * 1000;
+
+/** Waits before each try. Homey reconnects now and then, so one that is lost proves nothing. */
+const HEARING_TRIES_MS = [0, 20 * 1000, 30 * 1000];
+
+/**
+ * How long the app believes its own messages when Homey registers the webhook without a
+ * fault, and they still do not get here. Homey's cloud has been away for up to two hours
+ * at a time. After that, something most likely stops those messages and no others.
+ */
+const PROOF_LIMIT_MS = 3 * 60 * 60 * 1000;
+
+/** The setting that says whether a message to itself has been seen to get here on this Homey. */
+const CHECK_WORKS = 'webhookCheckWorks';
+
 class WithingsSleepApp extends Homey.App {
+  _webhookDevices = new Set();
+
+  /** Called, and forgotten, as soon as anything from outside gets here. */
+  _listening = new Set();
+
   async onInit() {
     this.registerFlowCards();
+
+    // Until something has got here, nothing is known to. Registering the webhook can
+    // go well minutes before Homey's own connection is back after a power cut.
+    this._deaf = this._checkWorks;
 
     // Names only: which accessor carries each key, never the value itself.
     const seen = Object.entries(this.envSources)
@@ -135,6 +164,16 @@ class WithingsSleepApp extends Homey.App {
   }
 
   /**
+   * Where Withings sends its notifications. Exactly the shape Homey's webhook
+   * dialog prints, trailing slash and all: this string must also be registered
+   * verbatim at Withings.
+   */
+  async webhookUrl() {
+    this._homeyId = this._homeyId || await this.homey.cloud.getHomeyId();
+    return `https://webhooks.athom.com/webhook/${this.webhookId}/?homey=${this._homeyId}`;
+  }
+
+  /**
    * One webhook for the whole app, shared by every Sleep device.
    *
    * Every device subscribes Withings with the same callback URL, so they all
@@ -150,35 +189,181 @@ class WithingsSleepApp extends Homey.App {
   async subscribeWebhook(device) {
     if (!this.hasWebhookConfig) return false;
 
-    this._webhookDevices = this._webhookDevices || new Set();
     this._webhookDevices.add(device);
 
     // Devices initialise in parallel; share the one registration in flight
     // instead of racing to create several.
     if (!this._webhookReady) {
-      const webhook = this.homey.cloud.createWebhook(this.webhookId, this.webhookSecret, {})
-        .then(created => {
-          created.on('message', args => this._dispatchWebhook(args));
-          return created;
-        });
-
       // An attempt that never ends would be the last one.
       let timer;
       const limit = new Promise((resolve, reject) => {
         timer = this.homey.setTimeout(() => reject(new Error('Homey did not answer in time')), WEBHOOK_LIMIT_MS);
       });
 
-      this._webhookReady = Promise.race([webhook, limit])
+      this._webhookReady = Promise.race([this._registerWebhook(), limit])
         .catch(err => {
-          // Let the next device try again rather than caching a failure.
+          // Let the next device try again rather than caching a failure. Like after a
+          // start, that one counts only once something gets here.
           this._webhookReady = null;
+          this._deaf = this._checkWorks;
           throw err;
         })
         .finally(() => this.homey.clearTimeout(timer));
     }
 
     await this._webhookReady;
+    this._watchHearing();
     return true;
+  }
+
+  async _registerWebhook() {
+    let webhook;
+    try {
+      webhook = await this.homey.cloud.createWebhook(this.webhookId, this.webhookSecret, {});
+    } catch (err) {
+      this._unprovenMs = null;
+      throw err;
+    }
+    webhook.on('message', args => this._dispatchWebhook(args));
+
+    // That it went well is no proof that anything gets here.
+    this._unprovenMs = this._unprovenMs || Date.now();
+    if (this._deaf && await this._hearsItself() === false) {
+      if (Date.now() - this._unprovenMs < PROOF_LIMIT_MS) throw new Error('Nothing from outside gets here yet');
+      this._checkWorks = false;
+    }
+
+    this._deaf = false;
+    this._heardMs = Date.now();
+    return webhook;
+  }
+
+  /** Keeps an eye on the way in for as long as the app runs, and finds out at once whether it can. */
+  _watchHearing() {
+    if (this._hearingTimer) return;
+    this._hearingTimer = this.homey.setInterval(() => this._checkHearing(), HEARING_CHECK_MS);
+    this._checkHearing();
+  }
+
+  /**
+   * The internet, the router or Homey's own connection can go while Homey keeps
+   * running, and nothing says so. The cloud tells Withings that all is well even
+   * then, so what happens at the bed in the meantime is never sent again.
+   */
+  async _checkHearing() {
+    if (this._checkingHearing) return;
+    this._checkingHearing = true;
+
+    try {
+      const failedMs = Date.now();
+      for (const pauseMs of HEARING_TRIES_MS) {
+        if (pauseMs && await this._hears(pauseMs)) return;
+        // Without a webhook the devices are busy getting one.
+        if (this._deaf || !this._webhookReady) return;
+        if (await this._hearsItself() !== false || !this._checkWorks) return;
+      }
+      this._loseWebhook(failedMs);
+    } catch (err) {
+      this.error('Could not check the webhook:', err.message);
+    } finally {
+      this._checkingHearing = false;
+    }
+  }
+
+  /**
+   * The same for someone who asks for the notifications to be connected. To them
+   * something looks wrong, so here one message that is lost is enough to start over.
+   *
+   * @returns {Promise<boolean>} False when nothing gets here. Every device is then
+   *   told, and sets up the webhook again.
+   */
+  async webhookGetsThrough() {
+    if (!this._checkWorks) return true;
+
+    const failedMs = Date.now();
+    if (await this._hearsItself() !== false || !this._checkWorks) return true;
+    this._loseWebhook(failedMs);
+    return false;
+  }
+
+  _loseWebhook(failedMs) {
+    // A press and the regular check can find out at the same time.
+    if (this._deaf) return;
+
+    const minutes = Math.round((Date.now() - this._heardMs) / 60000);
+    this.log(`Nothing from outside gets here, the last was ${minutes} min ago. Setting up the webhook again.`);
+
+    // The checks before this one may have been turned away, and then they told nothing.
+    const deafMs = Math.min(failedMs, this._heardMs + HEARING_CHECK_MS);
+
+    this._deaf = true;
+    this._webhookReady = null;
+    for (const device of this._webhookDevices) {
+      device.onWebhookLost({ heardMs: this._heardMs, deafMs })
+        .catch(err => this.error('Could not handle a lost webhook:', err));
+    }
+  }
+
+  /**
+   * Only then can one that stays away mean anything. Some day it may be the check
+   * that no longer works, and not the webhook.
+   */
+  get _checkWorks() {
+    return this.homey.settings.get(CHECK_WORKS) === true;
+  }
+
+  set _checkWorks(works) {
+    if (works === this._checkWorks) return;
+    this.homey.settings.set(CHECK_WORKS, works);
+    this.log(works ? 'Messages to itself get here.' : 'Messages to itself do not get here, and prove nothing until one does.');
+  }
+
+  /** Whether anything from outside gets here within that time. */
+  _hears(limitMs) {
+    return new Promise(resolve => {
+      const done = heard => {
+        this.homey.clearTimeout(timer);
+        this._listening.delete(done);
+        resolve(heard);
+      };
+      const timer = this.homey.setTimeout(() => done(false), limitMs);
+      this._listening.add(done);
+    });
+  }
+
+  /**
+   * Sends a message the way Withings does, out to Homey's cloud, and waits for it
+   * to come in through the webhook. Anything else that comes in is as good.
+   *
+   * @returns {Promise<?boolean>} Null when the cloud turned the message away, which
+   *   it may not do with those from Withings.
+   */
+  async _hearsItself() {
+    const [heard, { status, answer }] = await Promise.all([this._hears(HEARING_LIMIT_MS), this._sendToItself()]);
+    const refused = !heard && status >= 400 && status < 500;
+
+    if (!heard && answer !== this._lastAnswer) this.log(`A message to itself did not get here. Homey's cloud ${answer}.`);
+    this._lastAnswer = heard ? null : answer;
+    return refused ? null : heard;
+  }
+
+  async _sendToItself() {
+    try {
+      const response = await fetch(await this.webhookUrl(), {
+        method: 'POST',
+        body: new URLSearchParams({ check: 1 }),
+        signal: AbortSignal.timeout(HEARING_LIMIT_MS)
+      });
+      // Left unread, the answer would keep the connection open.
+      await response.text();
+
+      // It says ok either way. This tells a registration that is gone from a
+      // message that is lost between the cloud and here.
+      const matches = response.headers.get('x-homey-matches') ?? 'an unknown number of';
+      return { status: response.status, answer: `answered ${response.status} and knew ${matches} receivers` };
+    } catch (err) {
+      return { status: null, answer: `could not be reached (${(err.cause && err.cause.code) || err.name})` };
+    }
   }
 
   /**
@@ -187,19 +372,34 @@ class WithingsSleepApp extends Homey.App {
    * nothing it has to act on.
    */
   unsubscribeWebhook(device) {
-    if (this._webhookDevices) this._webhookDevices.delete(device);
+    this._webhookDevices.delete(device);
   }
 
   _dispatchWebhook(args) {
-    for (const device of this._webhookDevices || []) {
-      // One device failing on a delivery must not keep it from the others.
-      Promise.resolve()
-        .then(() => device._onWebhookMessage(args))
-        .catch(err => this.error(`Webhook delivery to a device failed: ${err.message}`));
+    const own = payloadFields((args || {}).body).check !== undefined;
+
+    if (own) {
+      this._checkWorks = true;
+      this._unprovenMs = null;
+    } else {
+      for (const device of this._webhookDevices) {
+        // One device failing on a delivery must not keep it from the others.
+        Promise.resolve()
+          .then(() => device._onWebhookMessage(args))
+          .catch(err => this.error(`Webhook delivery to a device failed: ${err.message}`));
+      }
     }
+
+    const wasDeaf = this._deaf;
+    this._deaf = false;
+    this._heardMs = Date.now();
+    for (const heard of [...this._listening]) heard(true);
+    // What one device has found out, the others need not wait for.
+    if (wasDeaf) for (const device of this._webhookDevices) device.reconnectNow();
   }
 
   async onUninit() {
+    if (this._hearingTimer) this.homey.clearInterval(this._hearingTimer);
     if (!this._webhookReady) return;
     const webhook = await this._webhookReady.catch(() => null);
     if (webhook) await this.homey.cloud.unregisterWebhook(webhook).catch(this.error);

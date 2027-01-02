@@ -93,6 +93,7 @@
     "working": "Frågar Withings. Det tar oftast några sekunder.",
     "night": "Hämtade den senaste natten som Withings har, från __from__ till __to__.",
     "no_night": "Withings har ingen färdig natt från de senaste två dygnen.",
+    "night_unfinished": "Withings är inte färdig med den senaste natten än. Appen försöker igen av sig själv.",
     "bed_emptied": "Statusen stod fortfarande på ”I sängen” och är nu ”Utanför sängen”. Flows med kortet ”Någon går upp ur sängen” har inte startats.",
     "night_failed": "Natten kunde inte hämtas från Withings. Appen försöker igen inom en timme.",
     "connected": "Sängnotiserna är anslutna.",

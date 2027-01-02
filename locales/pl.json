@@ -84,15 +84,16 @@
   "error": {
     "reauthorize": "Połączenie z Withings trzeba autoryzować ponownie. Napraw urządzenie i zaloguj się do Withings.",
     "subscription_degraded": "Aplikacja nie mogła sprawdzić powiadomień z łóżka w Withings, więc Homey może nie otrzymać informacji, gdy ktoś kładzie się do łóżka lub z niego wstaje. Aplikacja spróbuje ponownie sama.",
-    "not_listening": "Homey nie otrzymuje teraz informacji, gdy ktoś kładzie się do łóżka lub z niego wstaje, bo usługa powiadomień jest niedostępna. Zwykle nie działa internet, na przykład po awarii zasilania. Aplikacja połączy się ponownie sama.",
-    "events_missed": "Od __from__ do __to__ Homey nie otrzymywał powiadomień z łóżka, więc stan łóżka może być błędny. Naciśnij w ustawieniach urządzenia przycisk zgodny z obecnym stanem łóżka, a ten komunikat zniknie. Zniknie też przy następnym zdarzeniu.",
+    "not_listening": "Homey nie otrzymuje teraz informacji, gdy ktoś kładzie się do łóżka lub z niego wstaje, bo usługa powiadomień jest niedostępna. Zwykle przyczyną jest brak internetu, na przykład po awarii zasilania. Aplikacja połączy się ponownie sama.",
+    "events_missed": "Od __from__ do __to__ Homey nie otrzymywał powiadomień z łóżka, więc stan łóżka może być błędny. Naciśnij w ustawieniach urządzenia przycisk zgodny z obecnym stanem łóżka, a ten komunikat zniknie. Zniknie też przy następnym zdarzeniu łóżka.",
     "no_mat": "Profil Withings, na który się zalogowano, nie ma maty do snu. Jeśli twoje konto ma kilka profili, dodaj nowe urządzenie, zaloguj się na profil, do którego należy mata, a potem usuń obecne urządzenie. Jeśli ma tylko jeden, Withings przypisał matę do profilu, którego już nie pokazuje: w aplikacji Withings otwórz ustawienia maty i przypisz ją do siebie albo usuń ją i dodaj ponownie, a potem napraw urządzenie.",
     "missing_scope": "Withings nie przyznał dostępu do zdarzeń łóżka. Napraw urządzenie i zaakceptuj wszystkie uprawnienia, o które prosi."
   },
   "notice": {
-    "working": "Pobieranie danych z Withings. To zwykle trwa kilka sekund.",
+    "working": "Wysyłanie zapytania do Withings. To zwykle trwa kilka sekund.",
     "night": "Pobrano najnowszą noc z Withings, od __from__ do __to__.",
     "no_night": "Withings nie ma żadnej zakończonej nocy z ostatnich dwóch dni.",
+    "night_unfinished": "Withings nie zakończył jeszcze najnowszej nocy. Aplikacja spróbuje ponownie sama.",
     "bed_emptied": "Stan był nadal ustawiony na „W łóżku”, a teraz to „Poza łóżkiem”. Flow z kartą „Ktoś wstaje z łóżka” nie zostały uruchomione.",
     "night_failed": "Nie udało się pobrać nocy z Withings. Aplikacja spróbuje ponownie w ciągu godziny.",
     "connected": "Powiadomienia z łóżka są aktywne.",

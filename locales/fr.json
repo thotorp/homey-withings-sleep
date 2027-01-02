@@ -93,6 +93,7 @@
     "working": "Interrogation de Withings en cours. Cela prend généralement quelques secondes.",
     "night": "La nuit la plus récente de Withings a été récupérée, du __from__ au __to__.",
     "no_night": "Withings n'a aucune nuit terminée pour les deux derniers jours.",
+    "night_unfinished": "Withings n'a pas encore terminé la nuit la plus récente. L'app réessaie d'elle-même.",
     "bed_emptied": "L'état était encore « Au lit » et il est maintenant « Hors du lit ». Les Flows avec la carte « Quelqu'un se lève » n'ont pas été lancés.",
     "night_failed": "La nuit n'a pas pu être récupérée auprès de Withings. L'app réessaiera dans l'heure.",
     "connected": "Les notifications du lit sont connectées.",

@@ -377,16 +377,19 @@ test('a bed event parses the same from a query object as from a form body', () =
 
 
 const POLL_BASE = {
+  webhookConfigured: true,
   hasWebhook: true,
   reconciled: true,
   lastEventMs: 1_000_000_000_000,
+  foundData: false,
+  lastPollMs: 0,
   nowMs: 1_000_000_000_000 + 60_000,
-  trustedMs: 30 * 60 * 60 * 1000
+  trustedMs: 30 * 60 * 60 * 1000,
+  quietMs: 15 * 60 * 1000
 };
 
 test('a proven webhook makes the safety-net poll unnecessary', () => {
-  // Sixty of an installation's sixty-two hourly requests are this poll, and it
-  // has never caught anything the webhook did not.
+  // It has never caught anything the webhook did not.
   assert.strictEqual(shouldPoll(POLL_BASE), false);
 });
 
@@ -395,8 +398,21 @@ test('the startup poll always runs, webhook or not', () => {
   assert.strictEqual(shouldPoll({ ...POLL_BASE, reconciled: false }), true);
 });
 
+test('an empty answer makes the next poll wait, one with data does not', () => {
+  const quiet = { ...POLL_BASE, hasWebhook: false, lastPollMs: POLL_BASE.nowMs - 60_000 };
+  assert.strictEqual(shouldPoll(quiet), false);
+  assert.strictEqual(shouldPoll({ ...quiet, foundData: true }), true);
+  assert.strictEqual(shouldPoll({ ...quiet, lastPollMs: POLL_BASE.nowMs - POLL_BASE.quietMs }), true);
+  assert.strictEqual(shouldPoll({ ...POLL_BASE, foundData: true }), false, 'the webhook is enough');
+});
+
 test('without a webhook the poll is the only source there is', () => {
   assert.strictEqual(shouldPoll({ ...POLL_BASE, hasWebhook: false }), true);
+});
+
+test('where none is configured, every poll counts', () => {
+  const own = { ...POLL_BASE, webhookConfigured: false, hasWebhook: false, lastPollMs: POLL_BASE.nowMs - 60_000 };
+  assert.strictEqual(shouldPoll(own), true);
 });
 
 test('a webhook that has never delivered has proved nothing', () => {
@@ -455,8 +471,8 @@ test('a night away from home is not treated as a dead subscription', () => {
 });
 
 test('a rebuild is not repeated on the next renewal', () => {
-  // Renewals run every six hours; a revoke and a subscribe per category on
-  // each of them would be four extra calls a day for an unplugged mat.
+  // Renewals run every hour; a revoke and a subscribe per category on
+  // each of them would be four extra calls an hour for an unplugged mat.
   const justRebuilt = {
     ...FORCE_BASE,
     nowMs: FORCE_BASE.lastEventMs + 40 * 60 * 60 * 1000,
@@ -496,7 +512,7 @@ test('a scored night with no bed-out rebuilds at once', () => {
 });
 
 test('a missed night rebuilds exactly once', () => {
-  // Spaced by comparison, not by a window: renewals run every six hours, and
+  // Spaced by comparison, not by a window: renewals run every hour, and
   // the same night must not cost a revoke and a subscribe on each of them.
   const rebuilt = {
     ...MISS_BASE,

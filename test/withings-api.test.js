@@ -723,13 +723,26 @@ test('a rebuild that fails to resubscribe leaves the category missing', async ()
 
   await assert.rejects(
     () => api.ensureSubscriptions(callbackUrl, undefined, { force: true }),
-    err => err instanceof WithingsError);
+    err => err instanceof WithingsError && err.unsubscribed === true);
 
   assert.deepStrictEqual(revoked, [50]);
 });
 
+test('no answer about the subscriptions is not the same as knowing that one is missing', async () => {
+  const api = new WithingsApi({
+    clientId: CLIENT_ID,
+    clientSecret: CLIENT_SECRET,
+    tokens: liveTokens(),
+    fetchImpl: fakeFetch([{ path: '/notify', action: 'list', body: { status: 503, error: 'unavailable' } }])
+  });
+
+  await assert.rejects(
+    () => api.ensureSubscriptions('https://webhooks.athom.com/webhook/abc?homey=xyz'),
+    err => err instanceof WithingsError && !err.unsubscribed);
+});
+
 test('without force the listing is still trusted', async () => {
-  // The ordinary six-hourly renewal must stay as cheap as it was.
+  // The ordinary renewal must stay as cheap as it was.
   const callbackUrl = 'https://webhooks.athom.com/webhook/abc?homey=xyz';
   const touched = [];
 

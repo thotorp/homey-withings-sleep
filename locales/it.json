@@ -93,6 +93,7 @@
     "working": "Richiesta a Withings in corso. Di solito ci vogliono alcuni secondi.",
     "night": "Recuperata la notte più recente di Withings. Inizio: __from__. Fine: __to__.",
     "no_night": "Withings non ha nessuna notte completata negli ultimi due giorni.",
+    "night_unfinished": "Withings non ha ancora completato la notte più recente. L'app riprova da sola.",
     "bed_emptied": "Lo stato era ancora \"A letto\" e ora è \"Fuori dal letto\". I Flow con la scheda \"Qualcuno si alza dal letto\" non sono stati avviati.",
     "night_failed": "Non è stato possibile recuperare la notte da Withings. L'app riprova entro un'ora.",
     "connected": "Le notifiche del letto sono collegate.",

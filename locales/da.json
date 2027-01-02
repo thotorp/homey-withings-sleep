@@ -93,6 +93,7 @@
     "working": "Spørger Withings. Det tager som regel nogle sekunder.",
     "night": "Hentede den nyeste nat, Withings har, fra __from__ til __to__.",
     "no_night": "Withings har ingen færdig nat fra de seneste to døgn.",
+    "night_unfinished": "Withings er ikke færdig med den nyeste nat endnu. Appen prøver igen af sig selv.",
     "bed_emptied": "Status stod stadig på \"I seng\" og er nu \"Ude af sengen\". Flows med kortet \"Nogen står ud af sengen\" er ikke startet.",
     "night_failed": "Natten kunne ikke hentes fra Withings. Appen prøver igen inden for en time.",
     "connected": "Sengenotifikationerne er forbundet.",

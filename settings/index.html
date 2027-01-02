@@ -51,7 +51,6 @@
   <p data-i18n="settings.guide_step2_scopes"></p>
 
   <h4 data-i18n="settings.guide_step3"></h4>
-  <p data-i18n="settings.guide_step3_body"></p>
 <fieldset>
   <legend data-i18n="settings.withings"></legend>
 
@@ -71,6 +70,8 @@
   <label for="webhookSecret" data-i18n="settings.webhook_secret"></label>
   <input id="webhookSecret" type="password" autocomplete="off" spellcheck="false" />
 </fieldset>
+
+  <p data-i18n="settings.guide_step3_body"></p>
 
   <p>
     <button id="save" class="homey-button-primary-full" data-i18n="settings.save"></button>
@@ -194,9 +195,10 @@
       const line = document.getElementById('status_builtin');
       if (err || !res) return;
 
+      // Nothing to say to someone who has entered their own.
       line.textContent = res.builtInConfigured
         ? Homey.__('settings.builtin_ready')
-        : Homey.__('settings.builtin_missing');
+        : res.source.settings && res.clientId ? '' : Homey.__('settings.builtin_missing');
     });
 
     document.getElementById('identity').addEventListener('click', () => {

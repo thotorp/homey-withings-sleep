@@ -39,7 +39,16 @@ function fakeCloud() {
 
 function makeApp(cloud) {
   const app = new WithingsSleepApp();
-  app.homey = { cloud, setTimeout, clearTimeout };
+  const settings = new Map();
+  app.homey = {
+    cloud,
+    settings,
+    setTimeout,
+    clearTimeout,
+    setInterval: () => ({}),
+    clearInterval: () => {}
+  };
+  app._hearsItself = async () => null;
   app._config = key => ({ WEBHOOK_ID: 'id', WEBHOOK_SECRET: 'secret' })[key];
   app.log = () => {};
   app.errors = [];
@@ -48,7 +57,7 @@ function makeApp(cloud) {
 }
 
 function fakeDevice(name) {
-  return { name, got: [], _onWebhookMessage(args) { this.got.push(args); } };
+  return { name, got: [], _onWebhookMessage(args) { this.got.push(args); }, reconnectNow() {} };
 }
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -66,6 +75,31 @@ test('every mat receives every delivery, not just the newest', async () => {
 
   assert.equal(first.got.length, 1);
   assert.equal(second.got.length, 1);
+});
+
+test('a message the app has sent to itself is not for the mats, parsed or not', async () => {
+  for (const body of [{ check: '1' }, 'check=1']) {
+    const cloud = fakeCloud();
+    const app = makeApp(cloud);
+    const device = fakeDevice('mat');
+
+    await app.subscribeWebhook(device);
+    cloud.deliver({ body });
+    await tick();
+    assert.deepEqual(device.got, []);
+    assert.equal(app._checkWorks, true);
+  }
+});
+
+test('whatever else comes in goes to the mats, however it looks', async () => {
+  const cloud = fakeCloud();
+  const app = makeApp(cloud);
+  const device = fakeDevice('mat');
+
+  await app.subscribeWebhook(device);
+  for (const args of [undefined, {}, { body: null }, { body: ['odd'] }, { body: 7 }, { body: 'appli=50' }]) cloud.deliver(args);
+  await tick();
+  assert.equal(device.got.length, 6);
 });
 
 test('devices starting together share one registration', async () => {
@@ -97,7 +131,7 @@ test('deleting one mat leaves the others listening', async () => {
 test('a device that throws does not starve the others', async () => {
   const cloud = fakeCloud();
   const app = makeApp(cloud);
-  const broken = { _onWebhookMessage() { throw new Error('boom'); } };
+  const broken = { _onWebhookMessage() { throw new Error('boom'); }, reconnectNow() {} };
   const healthy = fakeDevice('healthy');
 
   await app.subscribeWebhook(broken);

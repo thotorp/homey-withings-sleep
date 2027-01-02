@@ -24,12 +24,14 @@ integration: Withings can drop the bed notifications without anything reporting 
 
 - **Bed in, bed out.** Withings calls Homey when someone gets into or out of bed, and Flows
   start as soon as the call arrives. Some mats are minutes behind.
-- **Watches its own subscriptions.** The app checks both bed subscriptions on a timer and
+- **Watches its own subscriptions.** The app checks both bed subscriptions every hour and
   recreates any that have vanished. The state is shown on the device, and a Flow can warn you.
 - **Corrects missed events.** If a scored night has no out-of-bed event, the state is put
   right afterwards and the subscriptions are rebuilt.
-- **Recovers from a power cut.** The app keeps trying until its notifications work again. If
-  it may have missed something, the device says so, and two buttons put the bed status right.
+- **Recovers from an outage.** Every five minutes the app makes sure that notifications still
+  get all the way to Homey, and if not, it keeps trying until they do. After ten minutes or
+  more, the device says that bed events may have been missed, and two buttons put the bed
+  status right.
 - **Asks again on request.** One button in the device settings fetches the newest night and
   reconnects the notifications, and the device shows how it went.
 - **Sleep data.** Bedtime and wake-up time, and with history in Insights the time in bed, the
@@ -81,7 +83,8 @@ Withings in the meantime, and rebuilds the subscriptions by itself. "Last bed ev
 the device shows the time of the last one that came in, as Withings stamped it.
 
 "An out-of-bed event went missing" fires when Withings has scored a night that
-no out-of-bed notification arrived for. The app corrects the state itself at
+no out-of-bed notification arrived for. It waits until half an hour after the night
+ended, since the notification can still be on its way. The app corrects the state itself at
 that moment, silently, because replaying the transition as live would run a
 morning routine hours late. The trigger exists for the things that must simply
 be true regardless, such as a sleeping flag, and it carries the time Withings
@@ -89,7 +92,8 @@ says you got up along with how late the correction was. The same evidence also
 rebuilds the notification subscriptions at once: Withings will happily list a
 subscription that no longer delivers, but a scored night with no bed-out is
 proof that the pipe dropped something. When something newer says that someone is in
-bed, the night is left at that: a power cut at the mat ends a night too.
+bed, the night is left at that: a power cut at the mat ends a night too. If nothing does,
+and the bed is emptied with someone still in it, getting up starts its Flows all the same.
 
 If nothing has corrected a lost get-up, the device still says "In bed" the next evening.
 Getting into bed after more than twelve hours in it therefore counts as a new night, and
@@ -101,8 +105,15 @@ starts its Flows.
 Sleep Analyzer  ──▶  Withings cloud  ──webhook──▶  Homey  ──▶  Flows
 ```
 
-The subscriptions are checked every six hours. When no bed event has come in for 30 hours, the
-app also asks Withings for live sleep data every minute, which not every mat has.
+| What the app does by itself | How often |
+| --- | --- |
+| Sends itself a message the way Withings does, to see that it gets through | Every 5 minutes |
+| Checks that Withings still has both subscriptions | Every hour |
+| Looks for a new night | Every hour, and every 15 minutes once someone has been in bed for an hour |
+| Asks for live sleep data, which not every mat has | Every 15 minutes, once no bed event has come in for 30 hours |
+
+For each mat that is around 120 requests to Withings on an ordinary day, and 190 a day through
+a long holiday.
 
 ### Why bed events go missing
 
@@ -117,20 +128,29 @@ This app verifies both bed subscriptions on a timer and recreates any that have
 vanished, exposing the subscription state as a capability so the failure is
 visible instead of silent.
 
-### After a power cut
+### After a power cut or an internet outage
 
-Homey is often up minutes before the internet, and what happens at the bed in the
-meantime is not sent again. The app keeps setting up its webhook until it succeeds:
-every half minute for ten minutes, and after that at least every five minutes.
+What happens at the bed while Homey cannot be reached is not sent again: Homey's cloud
+tells Withings that all is well even then. After a power cut Homey is often up minutes
+before the internet, and the internet can also go while Homey keeps running. When the
+app's messages to itself stop coming through, it sets up its webhook again until they do:
+every half minute for ten minutes, and after that every two minutes. If that has gone well
+for three hours and they still do not come through, the app takes it that only its own
+messages are stopped, and goes on without them.
 
-If it was without notifications for five minutes or more, the device shows a warning
-with the times, since the bed status may be wrong. The next bed event clears it. So do
-the two buttons under maintenance in the device settings, **Change to "In bed"** and
+After an outage of ten minutes or more, the device shows a warning with the times, since
+the bed status may be wrong. A short one, such as a restart of the router, is often over
+before the app has found out, and is not mentioned. The next bed event clears the warning.
+So do the two buttons under maintenance in the device settings, **Change to "In bed"** and
 **Change to "Out of bed"**. They start the same Flows as the real event and renew the
 subscriptions. The wrong one is taken back by pressing the other within ten minutes.
 
-There is no warning when the internet goes while Homey keeps running. The two buttons put
-the status right then too.
+If someone got into bed during an outage that the device has told about, the status still
+says that the bed is empty in the morning. Getting up then starts its Flows all the same,
+since nobody can leave an empty bed. It works the other way round too, when it was getting
+up that went unheard.
+
+What the app cannot see is a mat that has lost its own Wi-Fi.
 
 After a press the device shows what happened, as a yellow message that goes away by itself.
 

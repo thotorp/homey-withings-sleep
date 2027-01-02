@@ -104,7 +104,7 @@ module.exports = {
     return {
       homeyId,
       // Falls back to a placeholder so the shape is still readable before the
-      // webhook id is known. Must match device.js, slash and all.
+      // webhook id is known. Must match webhookUrl() in app.js, slash and all.
       webhookUrl: `https://webhooks.athom.com/webhook/${webhookId || '<WEBHOOK_ID>'}/?homey=${homeyId}`,
       webhookKnown: Boolean(webhookId)
     };
@@ -188,8 +188,8 @@ module.exports = {
         const homeyId = result.homeyId;
         if (!homeyId) throw new Error(homey.__('settings.check.no_homey_id'));
 
-        // Must match drivers/sleep_analyzer/device.js exactly: this is the
-        // string Withings is asked to deliver to.
+        // Must match webhookUrl() in app.js exactly: this is the string Withings
+        // is asked to deliver to.
         const url = `https://webhooks.athom.com/webhook/${webhookId}/?homey=${homeyId}`;
         result.webhookUrl = url;
 
